@@ -27,6 +27,7 @@ libbs2b.a	dependencies/output/lib/libbs2b.a	12.0
 libbz2.a	dependencies/output/lib/libbz2.a	27.2
 libcrypto.a	dependencies/output/lib/libcrypto.a	27.2
 libdav1d.a	dependencies/output/lib/libdav1d.a	27.0
+libde265.a	dependencies/output/lib/libde265.a	27.2
 libdovi.a	dependencies/output/lib/libdovi.a	11.0
 libfontconfig.a	dependencies/output/lib/libfontconfig.a	27.2
 libfreetype.a	dependencies/output/lib/libfreetype.a	27.0
@@ -48,6 +49,7 @@ libjxl_threads.a	dependencies/output/lib/libjxl_threads.a	12.0
 liblcms2.a	dependencies/output/lib/liblcms2.a	27.0
 libluajit-5.1.a	dependencies/output/lib/libluajit-5.1.a	27.2
 liblz4.a	dependencies/output/lib/liblz4.a	27.2
+liblzma.a	dependencies/output/lib/liblzma.a	27.2
 libmp3lame.a	dependencies/output/lib/libmp3lame.a	12.0
 libmujs.a	dependencies/output/lib/libmujs.a	27.2
 libogg.a	dependencies/output/lib/libogg.a	27.0

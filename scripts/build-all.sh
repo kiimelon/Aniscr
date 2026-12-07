@@ -182,6 +182,11 @@ mkdir -p "$ROOT/logs"
     run_step "Build and verify Batch 07-B" \
         "$DEPS/run-07-b.sh"
 
+    echo "===== SUPPLEMENTARY DEPENDENCIES ====="
+
+    run_step "Build supplementary dependencies" \
+        "$DEPS/run-integration-02.sh"
+
     unset ANISCR_DEFER_GLOBAL_AUDIT
 
     run_step "Global verification" \

@@ -136,6 +136,11 @@ run_verify() {
     run_verify Batch-07 \
         dependencies/scripts/verify-07.sh
 
+    echo "===== SUPPLEMENTARY DEPENDENCIES ====="
+
+    run_verify Integration-02 \
+        dependencies/scripts/verify-integration-02.sh
+
     echo "===== STATIC LIBRARY AUDIT ====="
 
     bash "$ROOT/scripts/audit-static-libraries.sh"
