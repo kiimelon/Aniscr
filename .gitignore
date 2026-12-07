@@ -19,3 +19,12 @@ xcuserdata/
 # Temporary files
 *.tmp
 *.log
+
+# Python virtual environments
+.venv/
+
+# Generated FreeType configuration files
+/dependencies/Makefile
+/dependencies/config.mk
+/dependencies/ftmodule.h
+/dependencies/modules.cfg

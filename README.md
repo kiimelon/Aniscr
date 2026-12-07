@@ -1,0 +1,96 @@
+# Aniscr
+
+A native Apple Silicon media player project.
+
+## Development Status
+
+Phase: Third-party static library construction.
+
+| Batch | Component | Archives | Status |
+|---|---|---:|---|
+| 01 | FFmpeg 9.1 | 6 | Passed |
+| 02 | libmpv 0.42.0 and dependencies | 35 | Passed |
+| 03–10 | Additional dependencies | 47 planned | Pending |
+| Total | | 41 / 88 | 46.59% |
+
+## Architecture
+
+- Platform: macOS
+- Architecture: native ARM64
+- Media engine: FFmpeg 9.1
+- Playback engine: libmpv 0.42.0
+- GPU rendering: libplacebo 7.387.0
+- Vulkan implementation: MoltenVK 1.4.2
+- Graphics backend: Metal and OpenGL
+- Subtitle rendering: libass 0.17.5
+
+Third-party libraries are preferably linked statically.
+macOS system libraries and frameworks are permitted.
+No Homebrew runtime library dependency is intended.
+
+## Project Structure
+
+    Aniscr/
+    ├── ffmpeg-arm-silicon-9.1/
+    ├── libmpv-arm-silicon-0.42/
+    ├── aniscr-core-1.0/
+    ├── dependencies/
+    ├── scripts/
+    ├── manifests/
+    ├── docs/
+    └── dep-versions.env
+
+## Build and Verification
+
+Check the build pipeline:
+
+    bash scripts/build-all.sh --plan
+
+Verify existing build artifacts:
+
+    bash scripts/verify-all.sh
+
+Execute the build pipeline:
+
+    bash scripts/build-all.sh --build
+
+The build pipeline requires prepared source trees,
+external dependencies and development tools.
+
+Complete clean-build reproducibility has not yet
+been verified.
+
+## Current Validation
+
+- 41 native ARM64 static archives.
+- 37 substantive archives.
+- 4 compatibility stub archives.
+- 16 global verification groups passed.
+- 33 build pipeline preflight steps passed.
+- libmpv client API initialization passed.
+- Vulkan GPU texture and pixel verification passed.
+- Tested executables use macOS system dynamic libraries.
+
+Actual media playback and performance validation
+remain pending.
+
+## Development Policy
+
+- Preserve upstream source code.
+- Build and verify before optimization.
+- Record compiler and linker warnings.
+- Avoid premature feature pruning.
+- Maintain versioned dependency manifests.
+
+## Documentation
+
+- CHANGELOG.md
+- THIRD-PARTY.md
+- docs/KNOWN-ISSUES.md
+- manifests/static-libraries.tsv
+
+## Licensing
+
+Third-party components retain their respective
+upstream licenses. Project-level licensing and
+redistribution compliance are pending review.
