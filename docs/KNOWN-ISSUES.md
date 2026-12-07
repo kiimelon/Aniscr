@@ -392,3 +392,20 @@ These warnings are recorded, not globally suppressed.
 - Unified performance baseline.
 
 No dedicated performance optimization has been performed.
+
+## Integration-02 Deferred Issues
+
+- XZ has been independently constructed and verified.
+  Its integration into TIFF and libarchive is pending.
+- libde265 has passed HEVC lossless round-trip testing.
+  Integration into libheif and real HEIF decoding
+  verification are pending.
+- libde265 produced four sprintf deprecation warnings.
+  Upstream source is unchanged.
+- ARM64 SIMD configuration does not establish actual
+  SIMD coverage or performance improvement.
+- Deployment target unification remains pending.
+- Complete source and license compliance review
+  remains pending.
+
+No dedicated performance optimization has been performed.

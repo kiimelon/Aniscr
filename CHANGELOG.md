@@ -191,3 +191,22 @@ optimization were introduced.
 - Substantive archives: 105.
 - Compatibility stubs: 4.
 - Total archive size: 178.99 MiB.
+
+## Integration-02
+
+### Added
+
+- XZ Utils 5.8.4 / liblzma.a.
+- libde265 1.1.3 / libde265.a.
+- XZ lossless compression and CRC64 verification.
+- Corrupted XZ stream rejection.
+- HEVC lossless round-trip verification using x265.
+- Supplementary dependency regression entry point.
+
+### Verification
+
+- Static archives: 111.
+- Substantive archives: 107.
+- Compatibility stubs: 4.
+- Total archive size: 179.88 MiB.
+- Global verification groups: 31, PASS.

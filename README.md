@@ -193,3 +193,23 @@ host-level functional verification.
 Dependency coverage review, deployment target unification,
 complete FFmpeg/libmpv integration, release compliance and
 performance benchmarking remain pending.
+
+## Final Dependency Construction Checkpoint
+
+All planned independent static libraries and supplementary
+functional dependencies have been constructed.
+
+- Native ARM64 static archives: 111
+- Substantive archives: 107
+- Compatibility stubs: 4
+- Total archive size: 179.88 MiB
+- Global verification groups: 31
+- IINA reference source project coverage: 33/33
+
+The previous 109-archive checkpoint is retained as
+historical construction evidence.
+
+Final deployment target selection, dependency
+reintegration, actual media playback verification,
+release compliance and performance benchmarking
+remain pending.
