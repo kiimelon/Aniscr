@@ -227,3 +227,56 @@ Recorded warning lines: 0.
 
 No matching warning lines in the build log.
 <!-- END BATCH-03-ISSUES -->
+
+## Batch 04-05 Deferred Integration Issues
+
+### Deployment Targets
+
+- Archive metadata includes macOS 11.0, 12.0, 27.0 and 27.2.
+- x265 and libmpv contain mixed deployment targets.
+- See manifests/deployment-targets.tsv.
+- Compatibility with macOS 12 is not certified.
+- A unified deployment target must be selected before
+  final integration.
+
+### libheif
+
+- AVIF functional round-trip passed.
+- HEVC encoder enabled.
+- HEVC decoder unavailable in the current configuration.
+- VVenc and VVdec were built independently but are not
+  detected by libheif.
+- Other enabled codec backends require dedicated tests.
+
+### Optional Dependencies
+
+Review optional TIFF, FreeType and other dependencies
+after Batch 06 and Batch 07 construction.
+
+### Compiler and Linker Warnings
+
+- x265 non-trivial memory operation warnings.
+- x265 empty assembly object warnings.
+- Duplicate libc++ linker arguments.
+- Obsolete single_module linker option.
+- Deprecated O4 optimization option.
+
+Warnings remain visible for future investigation.
+
+### Reproducibility
+
+- Host functional regression and pipeline preflight passed.
+- Complete clean-room rebuilding remains unverified.
+- Some source archive hashes are locally pinned digests
+  rather than independently authenticated upstream checksums.
+
+### Licensing
+
+Upstream licenses and static-linking obligations must be
+reviewed before binary distribution.
+
+### Performance
+
+No dedicated performance optimization has been completed.
+Establish the unified performance baseline after all planned
+dependencies and final FFmpeg/libmpv integration.

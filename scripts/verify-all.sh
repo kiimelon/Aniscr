@@ -121,6 +121,11 @@ run_verify() {
     run_verify VVenC \
         dependencies/scripts/verify-vvenc.sh
 
+    echo "===== BATCH 04-05 AND EARLY BROTLI ====="
+
+    run_verify Batch-04-05 \
+        dependencies/scripts/verify-04-05.sh
+
     echo "===== STATIC LIBRARY AUDIT ====="
 
     bash "$ROOT/scripts/audit-static-libraries.sh"

@@ -92,3 +92,34 @@ optimization were introduced.
 - 23 upstream compiler warnings deferred to the optimization stage.
 - Static linking requires an explicit -liconv flag.
 - Media decoding and performance benchmarks are pending.
+
+## Batch 04-05
+
+### Added
+
+- Native ARM64 static image processing libraries.
+- Native ARM64 static audio processing libraries.
+- Early Batch 07 Brotli dependency.
+- Independent Batch 04-05 regression suite.
+- External Highway integration for JPEG XL.
+- Deployment-target inventory.
+- Root build and verification pipeline integration.
+
+### Fixed
+
+- Vorbis obsolete linker flag incompatibility.
+- libyuv CMake 4 compatibility.
+- libheif SharpYUV static linkage.
+- Rubber Band size_t header compatibility.
+- Rubber Band test buffer retrieval size.
+- FLAC++ abstract decoder test.
+- JPEG XL external Highway target visibility.
+
+### Verification
+
+- 89 static archives.
+- 85 substantive archives.
+- 4 compatibility stubs.
+- 21 new functional regression tests.
+- 28 global verification groups.
+- Global verification: PASS.

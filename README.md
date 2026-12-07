@@ -133,3 +133,28 @@ remain pending.
 Third-party components retain their respective
 upstream licenses. Project-level licensing and
 redistribution compliance are pending review.
+
+## Batch 04-05 Checkpoint
+
+- Native ARM64 static archives: 89
+- Substantive archives: 85
+- Compatibility stubs: 4
+- Total archive size: 154.29 MiB
+- Batch 04: 10 projects, 19 archives
+- Batch 05: 10 projects, 14 archives
+- Early Batch 07: Brotli, 3 archives
+- Global verification groups: 28
+- Global verification duration: 25 seconds
+- Dynamic library build artifacts: none
+
+### Build and Verification
+
+    bash scripts/build-all.sh --plan
+    bash scripts/build-all.sh --build
+    bash scripts/build-all.sh --verify
+
+The checkpoint has passed host functional verification.
+
+Unified deployment compatibility, clean-room rebuilding,
+final FFmpeg/libmpv integration and performance benchmarking
+remain pending.

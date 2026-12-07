@@ -148,6 +148,26 @@ mkdir -p "$ROOT/logs"
             "$DEPS/verify-$lib.sh"
     done
 
+    echo "===== BATCH 04: IMAGE PROCESSING ====="
+
+    export ANISCR_DEFER_GLOBAL_AUDIT=1
+
+    run_step "Build and verify Batch 04-A" \
+        "$DEPS/run-04-a.sh"
+
+    run_step "Build and verify Batch 04-B and Brotli" \
+        "$DEPS/run-04-b.sh"
+
+    echo "===== BATCH 05: AUDIO PROCESSING ====="
+
+    run_step "Build and verify Batch 05-A" \
+        "$DEPS/run-05-a.sh"
+
+    run_step "Build and verify Batch 05-B" \
+        "$DEPS/run-05-b.sh"
+
+    unset ANISCR_DEFER_GLOBAL_AUDIT
+
     run_step "Global verification" \
         "scripts/verify-all.sh"
 
