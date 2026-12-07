@@ -1,0 +1,66 @@
+{
+  "product": "Aniscr Bench",
+  "version": "1.1.0",
+  "status": "BENCH_FROZEN",
+  "parent_commit": "b5e834c19ac44bcff2655ffc3979a02a031531fd",
+  "frozen_engine_unchanged": true,
+  "regression_total": 17,
+  "regression_passed": 16,
+  "regression_failed": 1,
+  "new_telemetry": "PASS",
+  "known_limitations": [
+    "OpenGL unavailable in frozen mpv",
+    "Actual presentation FPS unavailable",
+    "Exact first-frame presentation time unavailable",
+    "GPU pass timings are not end-to-end presentation latency"
+  ],
+  "performance_baseline_complete": false,
+  "optimization_started": false,
+  "files": [
+    {
+      "path": "aniscr-bench-1.0/aniscr_bench/cli.py",
+      "bytes": 23272,
+      "sha256": "52e53159eefb654ccd9efe603180cedcf85492d88c462af6301ecc8674a0f38d"
+    },
+    {
+      "path": "aniscr-bench-1.0/aniscr_bench/engine.py",
+      "bytes": 9380,
+      "sha256": "dec15f9381ab07a510bd880e44f894101795c9a1eaedc4f31a9b7e8e209f8c5b"
+    },
+    {
+      "path": "aniscr-bench-1.0/aniscr_bench/ipc.py",
+      "bytes": 3874,
+      "sha256": "159c864146e2c00ec48e9749753c768ad3bd980f70608fbd464be8b1ce261783"
+    },
+    {
+      "path": "aniscr-bench-1.0/aniscr_bench/report.py",
+      "bytes": 7525,
+      "sha256": "fd7c73d34cd1c0ec4046a12c67b4349b8b7cd0d502cbe7c2a624926166fed6bb"
+    },
+    {
+      "path": "aniscr-bench-1.0/tests/acceptance.py",
+      "bytes": 31119,
+      "sha256": "998aebfcc14a98de8edba9553b92ce43b1ea114b2ebf5b7d9f6d0dfe08771614"
+    },
+    {
+      "path": "aniscr-bench-1.0/output/bin/aniscr-bench",
+      "bytes": 244,
+      "sha256": "5b5afecee3b189935dd6c269f0647f3b2d6533730cafd20c4d29e5f61359622d"
+    },
+    {
+      "path": "aniscr-bench-1.0/README.md",
+      "bytes": 4026,
+      "sha256": "9ca45a1c252469b5a18587b178ac7f7741a72518ca34e007cb3772157c7ab3fa"
+    },
+    {
+      "path": "aniscr-bench-1.0/METRICS.md",
+      "bytes": 6327,
+      "sha256": "1637e672debfa2b1e78e92d1699b29c1aea1a7ea7b443f3881e1e2337256f859"
+    },
+    {
+      "path": "aniscr-bench-1.0/TEST_REPORT.md",
+      "bytes": 3342,
+      "sha256": "cb5cee4aeafba5987f50174012cb773cb05862d35fbc871d7164f8ee794c4cee"
+    }
+  ]
+}
