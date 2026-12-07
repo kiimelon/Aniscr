@@ -1,0 +1,300 @@
+{
+  "session_id": "20261207T131820-19313f69f7314fdb89191bb70672d1f9",
+  "started_utc": "2026-12-07T13:18:20.083+00:00",
+  "finished_utc": "2026-12-07T13:18:51.261+00:00",
+  "mode": "windowed",
+  "requested": {
+    "hwdec": "videotoolbox",
+    "gpu_api": "vulkan",
+    "vo": "gpu-next",
+    "ao": "coreaudio"
+  },
+  "complete": true,
+  "performance_baseline": false,
+  "exit_reason": "duration_limit",
+  "error": null,
+  "mpv_returncode": 0,
+  "mpv_pid": 7043,
+  "mpv_end_file_reason": null,
+  "mpv_end_file_error": null,
+  "cleanup_action": "ipc_quit",
+  "first_playback_restart_ipc_proxy_s": 0.277272334,
+  "first_frame_presentation_s": null,
+  "cpu_normalization": "one_logical_core_100_percent",
+  "sample_count": 30,
+  "statistics": {
+    "position_s": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 14.372533333333335,
+      "median": 14.367,
+      "p95": 27.867,
+      "max": 28.867
+    },
+    "width_px": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 1920.0,
+      "median": 1920.0,
+      "p95": 1920,
+      "max": 1920
+    },
+    "height_px": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 1076.0,
+      "median": 1076.0,
+      "p95": 1076,
+      "max": 1076
+    },
+    "nominal_fps": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 30.000002,
+      "median": 30.000002,
+      "p95": 30.000002,
+      "max": 30.000002
+    },
+    "filter_output_fps_estimate": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 30.000002,
+      "median": 30.000002,
+      "p95": 30.000002,
+      "max": 30.000002
+    },
+    "actual_output_fps": {
+      "valid": 0,
+      "missing": 30,
+      "mean": null,
+      "median": null,
+      "p95": null,
+      "max": null
+    },
+    "decoder_drops": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0,
+      "max": 0
+    },
+    "vo_drops": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0,
+      "max": 0
+    },
+    "av_sync_s": {
+      "valid": 30,
+      "missing": 0,
+      "mean": -0.0011869333333333334,
+      "median": 5e-06,
+      "p95": 6e-06,
+      "max": 6e-06
+    },
+    "cache_fill_pct": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 100.0,
+      "median": 100.0,
+      "p95": 100,
+      "max": 100
+    },
+    "display_refresh_hz": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 59.99955,
+      "median": 59.99955,
+      "p95": 59.99955,
+      "max": 59.99955
+    },
+    "vo_delayed_frames": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0,
+      "max": 0
+    },
+    "vsync_jitter": {
+      "valid": 0,
+      "missing": 30,
+      "mean": null,
+      "median": null,
+      "p95": null,
+      "max": null
+    },
+    "vsync_ratio": {
+      "valid": 0,
+      "missing": 30,
+      "mean": null,
+      "median": null,
+      "p95": null,
+      "max": null
+    },
+    "mistimed_frames": {
+      "valid": 0,
+      "missing": 30,
+      "mean": null,
+      "median": null,
+      "p95": null,
+      "max": null
+    },
+    "render_target_width_px": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 1920.0,
+      "median": 1920.0,
+      "p95": 1920,
+      "max": 1920
+    },
+    "render_target_height_px": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 1076.0,
+      "median": 1076.0,
+      "p95": 1076,
+      "max": 1076
+    },
+    "gpu_pass_last_sum_ms": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 0.7232873333333333,
+      "median": 0.6085005,
+      "p95": 0.6115,
+      "max": 4.056749
+    },
+    "gpu_pass_avg_sum_ms": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 0.7477209333333333,
+      "median": 0.6206515,
+      "p95": 0.764057,
+      "max": 4.056749
+    },
+    "gpu_pass_count": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 2.0,
+      "median": 2.0,
+      "p95": 2,
+      "max": 2
+    },
+    "av_sync_abs_s": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 0.0011954666666666666,
+      "median": 5e-06,
+      "p95": 0.002629,
+      "max": 0.033
+    },
+    "mpv_cpu_pct": {
+      "valid": 29,
+      "missing": 1,
+      "mean": 8.595282034482759,
+      "median": 8.543899,
+      "p95": 9.033499,
+      "max": 9.688742
+    },
+    "mpv_cpu_time_s": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 1.4912300093666666,
+      "median": 1.4937916665,
+      "p95": 2.642200416,
+      "max": 2.728570166
+    },
+    "mpv_rss_bytes": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 225295837.86666667,
+      "median": 226156544.0,
+      "p95": 226263040,
+      "max": 226263040
+    },
+    "mpv_peak_sampled_rss_bytes": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 225302937.6,
+      "median": 226156544.0,
+      "p95": 226263040,
+      "max": 226263040
+    },
+    "monitor_cpu_pct": {
+      "valid": 29,
+      "missing": 1,
+      "mean": 0.22084596551724137,
+      "median": 0.221336,
+      "p95": 0.233505,
+      "max": 0.241432
+    },
+    "monitor_cpu_time_s": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 0.31010206073333335,
+      "median": 0.31050043699999996,
+      "p95": 0.339633541,
+      "max": 0.34204575
+    },
+    "monitor_rss_bytes": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 30402150.4,
+      "median": 30433280.0,
+      "p95": 30457856,
+      "max": 30457856
+    },
+    "monitor_peak_sampled_rss_bytes": {
+      "valid": 30,
+      "missing": 0,
+      "mean": 30402150.4,
+      "median": 30433280.0,
+      "p95": 30457856,
+      "max": 30457856
+    }
+  },
+  "actual_backends_observed": {
+    "video_codec": [
+      "vp9"
+    ],
+    "video_decoder": [
+      "Google VP9"
+    ],
+    "hwdec_active": [
+      "videotoolbox"
+    ],
+    "vo": [
+      "gpu-next"
+    ],
+    "gpu_context": [
+      "macvk"
+    ],
+    "gpu_api_actual": [
+      "vulkan"
+    ],
+    "ao": [
+      "coreaudio"
+    ],
+    "hwdec_interop": [
+      "videotoolbox"
+    ],
+    "video_output_pixfmt": [
+      "videotoolbox"
+    ],
+    "hardware_pixfmt": [
+      "nv12"
+    ],
+    "render_target_pixfmt": [
+      "bgr10a2"
+    ]
+  },
+  "observed_drop_totals": {
+    "decoder_drops": 0,
+    "vo_drops": 0,
+    "combined_drops": 0
+  },
+  "drop_totals_scope": "observed IPC counters through last available update"
+}
