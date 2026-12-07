@@ -1,166 +1,236 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-python3 - "$ROOT" "$@" <<'PY'
+python3 - "$ROOT" "${1:-}" <<'PY'
 from pathlib import Path
-import subprocess
 import hashlib
+import re
+import subprocess
 import sys
 
 root = Path(sys.argv[1])
-expected = int(sys.argv[2]) if len(sys.argv) > 2 else 41
+requested = sys.argv[2]
 
-components = [
-    ("Batch 01", "ffmpeg-arm-silicon-9.1"),
-    ("Batch 02", "dependencies"),
-    ("Batch 02", "libmpv-arm-silicon-0.42"),
+env = (root / "dep-versions.env").read_text()
+
+def number(key):
+    match = re.search(
+        rf"^{key}=(\d+)$", env, re.M
+    )
+    if not match:
+        raise RuntimeError(f"Missing variable: {key}")
+    return int(match.group(1))
+
+registry = {}
+
+for batch, body in re.findall(
+    r'^BATCH_(\d+)_ARCHIVES="([^"]*)"',
+    env, re.M
+):
+    names = body.split()
+
+    assert len(names) == number(
+        f"BATCH_{batch}_ARCHIVE_COUNT"
+    )
+
+    for name in names:
+        assert name not in registry, name
+        registry[name] = batch
+
+match = re.search(
+    r'^COMPATIBILITY_STUB_ARCHIVES="([^"]*)"',
+    env, re.M
+)
+
+assert match
+
+stubs = set(match.group(1).split())
+
+assert stubs <= set(registry)
+assert len(stubs) == number(
+    "COMPATIBILITY_STUB_COUNT"
+)
+
+expected = number("VERIFIED_ARCHIVE_COUNT")
+
+assert len(registry) == expected
+
+assert expected - len(stubs) == number(
+    "SUBSTANTIVE_ARCHIVE_COUNT"
+)
+
+if requested:
+    assert int(requested) == expected, (
+        f"Requested {requested}, registry contains {expected}"
+    )
+
+directories = [
+    root / "ffmpeg-arm-silicon-9.1/output/lib",
+    root / "libmpv-arm-silicon-0.42/output/lib",
+    root / "dependencies/output/lib",
 ]
 
-stubs = {
-    "libSPIRV.a",
-    "libMachineIndependent.a",
-    "libOSDependent.a",
-    "libGenericCodeGen.a",
-}
+actual = {}
 
-records = []
-errors = []
-aliases = []
+print("===== DISCOVERING STATIC ARCHIVES =====")
 
-print("===== STATIC LIBRARY INVENTORY =====")
+for directory in directories:
+    assert directory.is_dir(), directory
 
-for batch, component in components:
-    directory = root / component / "output/lib"
+    dynamic = list(directory.rglob("*.dylib"))
 
-    if not directory.is_dir():
-        errors.append(f"Missing directory: {directory}")
-        continue
-
-    for p in sorted(directory.glob("*.a")):
-        if p.is_symlink():
-            aliases.append(
-                (p.relative_to(root), p.readlink())
-            )
-
-            if not p.exists():
-                errors.append(f"Broken symlink: {p}")
-
-            continue
-
-        if not p.is_file():
-            continue
-
-        result = subprocess.run(
-            ["xcrun", "lipo", "-archs", str(p)],
-            capture_output=True,
-            text=True
-        )
-
-        arch = result.stdout.strip()
-        size = p.stat().st_size
-
-        kind = (
-            "compatibility-stub"
-            if p.name in stubs
-            else "library"
-        )
-
-        valid = (
-            result.returncode == 0
-            and arch == "arm64"
-            and size > 0
-        )
-
-        status = "PASS" if valid else "FAIL"
-
-        if not valid:
-            errors.append(
-                f"{p.name}: {arch} {result.stderr}"
-            )
-
-        sha256 = hashlib.sha256(
-            p.read_bytes()
-        ).hexdigest()
-
-        records.append([
-            batch,
-            component,
-            p.name,
-            str(p.relative_to(root)),
-            str(size),
-            arch,
-            kind,
-            sha256,
-        ])
-
-        print(
-            f"{len(records):02d} "
-            f"{batch:<9} "
-            f"{p.name:<42} "
-            f"{size / 1024:>10.1f} KiB "
-            f"{arch:<8} {status}"
-        )
-
-print("\n===== SYMBOLIC LINKS (NOT COUNTED) =====")
-
-for path, target in aliases:
-    print(f"{path} -> {target}")
-
-print("\n===== DYNAMIC LIBRARY CHECK =====")
-
-for _, component in components:
-    directory = root / component / "output"
-
-    for p in directory.rglob("*.dylib"):
-        errors.append(
-            f"Unexpected dynamic library: {p}"
-        )
-
-print("\n===== BATCH SUMMARY =====")
-
-for batch in ("Batch 01", "Batch 02"):
-    count = sum(r[0] == batch for r in records)
-    print(f"{batch}: {count}")
-
-stub_count = sum(
-    r[6] == "compatibility-stub" for r in records
-)
-
-total = len(records)
-size = sum(int(r[4]) for r in records)
-
-print(f"Total archives: {total}")
-print(f"Compatibility stubs: {stub_count}")
-print(f"Substantive archives: {total - stub_count}")
-print(f"Total size: {size / 1024**2:.2f} MiB")
-print(f"Progress: {total}/88 ({total/88*100:.2f}%)")
-
-if total != expected:
-    errors.append(
-        f"Expected {expected} archives, found {total}"
+    assert not dynamic, (
+        f"Unexpected dynamic libraries: {dynamic}"
     )
 
-if errors:
-    print("\n===== ERRORS =====")
-    for error in errors:
-        print(error)
-    print("===== RESULT: FAIL =====")
-    sys.exit(1)
+    for archive in sorted(directory.glob("*.a")):
+
+        if archive.is_symlink():
+            print(f"Skipping symlink: {archive.name}")
+            continue
+
+        assert archive.is_file(), archive
+
+        assert archive.name not in actual, (
+            f"Duplicate archive: {archive.name}"
+        )
+
+        actual[archive.name] = archive
+
+missing = set(registry) - set(actual)
+unexpected = set(actual) - set(registry)
+
+assert not missing, f"Missing archives: {missing}"
+assert not unexpected, f"Unexpected archives: {unexpected}"
+
+print("Registry consistency: PASS")
+
+rows = []
+totals = {}
+total_bytes = 0
+
+print("\n===== ARCHITECTURE AND PLATFORM =====")
+
+for index, (name, batch) in enumerate(
+    registry.items(), 1
+):
+    archive = actual[name]
+
+    arch = subprocess.check_output(
+        ["xcrun", "lipo", "-archs", str(archive)],
+        text=True
+    ).strip()
+
+    assert arch == "arm64", f"{name}: {arch}"
+
+    members = subprocess.check_output(
+        ["xcrun", "ar", "-t", str(archive)],
+        text=True
+    ).splitlines()
+
+    assert members, f"Empty archive: {name}"
+
+    macho = subprocess.check_output(
+        ["xcrun", "otool", "-l", str(archive)],
+        text=True,
+        stderr=subprocess.STDOUT
+    )
+
+    platforms = re.findall(
+        r"^\s*platform\s+(\S+)",
+        macho, re.M
+    )
+
+    legacy = re.findall(
+        r"^\s*cmd\s+(LC_VERSION_MIN_\S+)",
+        macho, re.M
+    )
+
+    for platform in platforms:
+        assert platform.lower() in {
+            "1", "macos"
+        }, f"{name}: {platform}"
+
+    for command in legacy:
+        assert command == "LC_VERSION_MIN_MACOSX", (
+            f"{name}: {command}"
+        )
+
+    records = len(platforms) + len(legacy)
+
+    if records == 0:
+        assert name in stubs, (
+            f"No macOS platform records: {name}"
+        )
+
+    size = archive.stat().st_size
+    total_bytes += size
+
+    digest = hashlib.sha256()
+
+    with archive.open("rb") as stream:
+        for chunk in iter(
+            lambda: stream.read(1024 * 1024), b""
+        ):
+            digest.update(chunk)
+
+    kind = "STUB" if name in stubs else "LIB"
+
+    component = archive.relative_to(root).parts[0]
+
+    rows.append([
+        batch,
+        component,
+        name,
+        str(archive.relative_to(root)),
+        str(size),
+        arch,
+        kind,
+        digest.hexdigest()
+    ])
+
+    totals[batch] = totals.get(batch, 0) + 1
+
+    print(
+        f"{index:02d} Batch {batch} "
+        f"{name:<40} "
+        f"{size / 1048576:7.2f} MiB "
+        f"{arch} {kind} PASS"
+    )
+
+print("\n===== WRITING MANIFEST =====")
 
 manifest = root / "manifests/static-libraries.tsv"
+manifest.parent.mkdir(parents=True, exist_ok=True)
 
-manifest.write_text(
-    "batch\tcomponent\tlibrary\tpath\t"
-    "bytes\tarchitecture\ttype\tsha256\n"
-    + "\n".join(
-        "\t".join(r) for r in records
-    )
-    + "\n"
-)
+header = [
+    "batch", "component", "library",
+    "path", "bytes", "architecture",
+    "type", "sha256"
+]
 
-print(f"\nManifest: {manifest}")
+content = "\n".join(
+    "\t".join(row)
+    for row in [header] + rows
+) + "\n"
+
+manifest.write_text(content)
+
+print(manifest.relative_to(root))
+
+print("\n===== AUDIT SUMMARY =====")
+
+for batch, count in sorted(totals.items()):
+    print(f"Batch {batch}: {count}")
+
+print(f"Total archives: {expected}")
+print(f"Substantive archives: {expected-len(stubs)}")
+print(f"Compatibility stubs: {len(stubs)}")
+print(f"Total size: {total_bytes/1048576:.2f} MiB")
+print("Architecture: ARM64")
+print("Dynamic library artifacts: none")
+print("Registry consistency: PASS")
 print("===== RESULT: PASS =====")
 PY

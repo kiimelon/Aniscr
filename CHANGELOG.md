@@ -1,3 +1,39 @@
+<!-- BEGIN BATCH-03 -->
+## 2026-12-07 — Batch 03
+
+### Added
+
+- Ten video codec source projects.
+- Twelve verified Batch 03 static archives.
+- libogg as an early Batch 05 dependency.
+- Native ARM64 macOS codec builds.
+- Multi-bit-depth x264, x265 and VP9 support.
+- VVenC/VVdeC joint VVC verification.
+- Build and verification scripts for all new projects.
+
+### Changed
+
+- Static archive registry maintained in dep-versions.env.
+- Global audit reads the registry instead of fixed counts.
+- Added Mach-O platform inspection.
+- Global build plan expanded to 55 steps.
+- Global regression expanded to 27 verification groups.
+
+### Verification
+
+- Global regression: PASS.
+- Static archive audit: PASS.
+- Total archives: 54.
+- Substantive archives: 50.
+- Compatibility stubs: 4.
+- Archive footprint: 133.14 MiB.
+- Global verification elapsed time: 19 seconds.
+
+Full FFmpeg/libmpv codec reintegration remains pending.
+No upstream source patches or project-specific performance
+optimization were introduced.
+<!-- END BATCH-03 -->
+
 # Changelog
 
 ## Unreleased

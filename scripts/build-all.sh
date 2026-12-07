@@ -108,6 +108,46 @@ mkdir -p "$ROOT/logs"
     run_step "Verify libmpv" \
         "$MPV/verify-native.sh"
 
+    echo "===== BATCH 03: VIDEO CODECS ====="
+
+    for lib in \
+        dav1d \
+        svt-av1 \
+        aom \
+        x264 \
+        x265 \
+        openh264 \
+        vpx
+    do
+        run_step "Build $lib" \
+            "$DEPS/build-$lib.sh"
+
+        run_step "Verify $lib" \
+            "$DEPS/verify-$lib.sh"
+    done
+
+    echo "===== BATCH 05: EARLY LIBOGG DEPENDENCY ====="
+
+    run_step "Build libogg" \
+        "$DEPS/build-ogg.sh"
+
+    run_step "Verify libogg" \
+        "$DEPS/verify-ogg.sh"
+
+    echo "===== BATCH 03: REMAINING VIDEO CODECS ====="
+
+    for lib in \
+        theora \
+        vvdec \
+        vvenc
+    do
+        run_step "Build $lib" \
+            "$DEPS/build-$lib.sh"
+
+        run_step "Verify $lib" \
+            "$DEPS/verify-$lib.sh"
+    done
+
     run_step "Global verification" \
         "scripts/verify-all.sh"
 

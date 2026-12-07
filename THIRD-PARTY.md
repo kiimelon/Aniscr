@@ -46,3 +46,32 @@ or redistribution compliance certification.
 A full dependency license review, including
 transitive dependencies, is required before
 distribution.
+
+<!-- BEGIN BATCH-03-DEPENDENCIES -->
+## Batch 03 video codecs and early dependencies
+
+| Project | Version | Batch | Archives | Purpose |
+|---|---|---|---|---|
+| dav1d | 1.5.5 | 03 | libdav1d.a | AV1 decoder |
+| SVT-AV1 | 4.3.1 | 03 | libSvtAv1Enc.a | AV1 encoder |
+| libaom | 3.15.3 | 03 | libaom.a | AV1 encoder and decoder |
+| x264 | r3222 | 03 | libx264.a | H.264 encoder |
+| x265 | 4.3 | 03 | libx265.a | HEVC encoder |
+| OpenH264 | 2.7.0 | 03 | libopenh264.a | H.264 encoder and decoder |
+| libvpx | 1.17.0 | 03 | libvpx.a | VP8/VP9 encoder and decoder |
+| libogg | 1.3.6 | 05 | libogg.a | Ogg container |
+| libtheora | 1.2.0 | 03 | libtheora.a, libtheoraenc.a, libtheoradec.a | Theora encoder and decoder |
+| VVdeC | 3.2.1 | 03 | libvvdec.a | VVC decoder |
+| VVenC | 1.14.0 | 03 | libvvenc.a | VVC encoder |
+
+Source URLs, versions and integrity pins are recorded
+in dep-versions.env.
+
+Archive paths, sizes and SHA256 digests are recorded
+in manifests/static-libraries.tsv.
+
+Upstream licensing remains applicable. A complete
+redistribution and patent compliance review is pending.
+This inventory does not constitute commercial licensing
+or redistribution clearance.
+<!-- END BATCH-03-DEPENDENCIES -->

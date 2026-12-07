@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PREFIX="$ROOT/output"
+STAGE="$ROOT/build/x265-install$PREFIX"
+WORK="$ROOT/build/tests"
+
+LIB="$STAGE/lib/libx265.a"
+OBJ="$WORK/test-x265.o"
+EXE="$WORK/test-x265"
+
+mkdir -p "$WORK" "$ROOT/logs"
+
+{
+    echo "===== STATIC LIBRARY ====="
+
+    ls -lh "$LIB"
+    file "$LIB"
+
+    test "$(lipo -archs "$LIB")" = "arm64"
+
+    echo "ARM64: PASS"
+
+    echo "===== STATIC LINKING ====="
+
+    xcrun clang \
+        -arch arm64 \
+        -std=c11 \
+        -Wall -Wextra -Werror \
+        -I"$STAGE/include" \
+        -c "$ROOT/tests/test-x265.c" \
+        -o "$OBJ"
+
+    xcrun clang++ \
+        -arch arm64 \
+        "$OBJ" "$LIB" \
+        -lm -pthread \
+        -o "$EXE"
+
+    echo "===== MULTIBIT HEVC ENCODING TEST ====="
+
+    "$EXE"
+
+    echo "===== DYNAMIC DEPENDENCIES ====="
+
+    otool -L "$EXE"
+
+    otool -L "$EXE" | awk '
+        NR > 1 &&
+        $1 !~ /^\/usr\/lib\// &&
+        $1 !~ /^\/System\/Library\// {
+            print "Unexpected dependency:", $1
+            bad=1
+        }
+        END {exit bad}
+    '
+
+    echo "===== INSTALLING VERIFIED LIBRARY ====="
+
+    mkdir -p "$PREFIX/lib" "$PREFIX/include"
+
+    cp "$LIB" "$PREFIX/lib/"
+    cp -R "$STAGE/include/." "$PREFIX/include/"
+
+    if [ -d "$STAGE/lib/pkgconfig" ]; then
+        mkdir -p "$PREFIX/lib/pkgconfig"
+        cp -R "$STAGE/lib/pkgconfig/." \
+              "$PREFIX/lib/pkgconfig/"
+    fi
+
+    echo "===== PKG-CONFIG ====="
+
+    export PKG_CONFIG_PATH=""
+    export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
+
+    pkg-config --modversion x265
+    pkg-config --static --libs x265
+
+    echo "===== WARNINGS ====="
+
+    grep -in 'warning:' \
+        "$ROOT/logs/x265-build.log" || true
+
+    echo "===== UPDATING ARCHIVE REGISTRY ====="
+
+    python3 - "$ROOT" <<'PY'
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+root = Path(sys.argv[1])
+p = root.parent / "dep-versions.env"
+s = p.read_text()
+
+name = "libx265.a"
+archive = root / "output/lib" / name
+
+assert archive.is_file()
+assert not archive.is_symlink()
+
+assert subprocess.check_output(
+    ["xcrun", "lipo", "-archs", str(archive)],
+    text=True
+).strip() == "arm64"
+
+pattern = r'(^BATCH_03_ARCHIVES=")([^"]*)(")'
+m = re.search(pattern, s, flags=re.M)
+
+assert m
+
+libs = m.group(2).split()
+
+if name not in libs:
+    libs.append(name)
+
+s = re.sub(
+    pattern,
+    lambda m: m.group(1)
+        + "\n" + "\n".join(libs)
+        + "\n" + m.group(3),
+    s,
+    count=1,
+    flags=re.M
+)
+
+all_libs = []
+
+for batch, body in re.findall(
+    r'^BATCH_(\d+)_ARCHIVES="([^"]*)"',
+    s, flags=re.M
+):
+    entries = body.split()
+    all_libs.extend(entries)
+
+    key = f"BATCH_{batch}_ARCHIVE_COUNT"
+
+    s, n = re.subn(
+        rf'^{key}=\d+$',
+        f"{key}={len(entries)}",
+        s, flags=re.M
+    )
+
+    assert n == 1
+
+assert len(all_libs) == len(set(all_libs))
+
+stubs = int(re.search(
+    r'^COMPATIBILITY_STUB_COUNT=(\d+)$',
+    s, flags=re.M
+).group(1))
+
+for key, count in {
+    "VERIFIED_ARCHIVE_COUNT": len(all_libs),
+    "SUBSTANTIVE_ARCHIVE_COUNT": len(all_libs)-stubs,
+}.items():
+    s, n = re.subn(
+        rf'^{key}=\d+$',
+        f"{key}={count}",
+        s, flags=re.M
+    )
+    assert n == 1
+
+p.write_text(s)
+
+print(f"Batch 03 archives: {len(libs)}")
+print(f"Total verified archives: {len(all_libs)}")
+print(f"Substantive archives: {len(all_libs)-stubs}")
+print("dep-versions.env updated: PASS")
+PY
+
+    echo "===== RESULT: PASS ====="
+
+} 2>&1 | tee "$ROOT/logs/x265-verify.log"

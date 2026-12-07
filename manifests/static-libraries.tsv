@@ -1,42 +1,55 @@
 batch	component	library	path	bytes	architecture	type	sha256
-Batch 01	ffmpeg-arm-silicon-9.1	libavcodec.a	ffmpeg-arm-silicon-9.1/output/lib/libavcodec.a	18104736	arm64	library	21ddfb76312e1a4989f0496b7a877eeb2c0186ff9bf2fd8b7f72b50664abca97
-Batch 01	ffmpeg-arm-silicon-9.1	libavfilter.a	ffmpeg-arm-silicon-9.1/output/lib/libavfilter.a	5828952	arm64	library	bea1250fbe3167d9ac70e5840a93db5c8657764531ee743527ad27bf892be86f
-Batch 01	ffmpeg-arm-silicon-9.1	libavformat.a	ffmpeg-arm-silicon-9.1/output/lib/libavformat.a	4756264	arm64	library	35d3293648f63dde8419a91e2d55a4bce24f5dd4a0f5427dcdb61266e2c79bd5
-Batch 01	ffmpeg-arm-silicon-9.1	libavutil.a	ffmpeg-arm-silicon-9.1/output/lib/libavutil.a	1075456	arm64	library	1a604307d08a9df8892a0f2e80696f48aff8da4b0092a5060eb437639ce45a8c
-Batch 01	ffmpeg-arm-silicon-9.1	libswresample.a	ffmpeg-arm-silicon-9.1/output/lib/libswresample.a	139824	arm64	library	ff128f6c34225f0bc7a96fa77d949ce2b06bc72c9f76d80e72808170a7314a8a
-Batch 01	ffmpeg-arm-silicon-9.1	libswscale.a	ffmpeg-arm-silicon-9.1/output/lib/libswscale.a	1626336	arm64	library	815494c123b208140b7b454dfe27df6d9569447e0b98910fb40c54e20e7b50cd
-Batch 02	dependencies	libGenericCodeGen.a	dependencies/output/lib/libGenericCodeGen.a	608	arm64	compatibility-stub	91b4c7bb970a1a060a595436758df93cc0810e49678e329eaf9df878100c0549
-Batch 02	dependencies	libMachineIndependent.a	dependencies/output/lib/libMachineIndependent.a	608	arm64	compatibility-stub	91b4c7bb970a1a060a595436758df93cc0810e49678e329eaf9df878100c0549
-Batch 02	dependencies	libMoltenVK.a	dependencies/output/lib/libMoltenVK.a	6996096	arm64	library	24476fd42e5178ba659907b2f8a1d8b059fe2f4a5fef02853d727f909655e162
-Batch 02	dependencies	libOSDependent.a	dependencies/output/lib/libOSDependent.a	608	arm64	compatibility-stub	91b4c7bb970a1a060a595436758df93cc0810e49678e329eaf9df878100c0549
-Batch 02	dependencies	libSPIRV-Tools-diff.a	dependencies/output/lib/libSPIRV-Tools-diff.a	304240	arm64	library	cf678fe1300a1cc6246e1bfc26d59a9c882c72b8aeabd54796ab14340f0ddad9
-Batch 02	dependencies	libSPIRV-Tools-link.a	dependencies/output/lib/libSPIRV-Tools-link.a	317120	arm64	library	4136e1d5e99e2a3ca79a1352ce22984aab02c57a25601a99568ccb5af86bf88f
-Batch 02	dependencies	libSPIRV-Tools-lint.a	dependencies/output/lib/libSPIRV-Tools-lint.a	161736	arm64	library	28e8fb55bbad915080dfb8959c455834613a4c1daee0aa50e82939bb7533c84c
-Batch 02	dependencies	libSPIRV-Tools-opt.a	dependencies/output/lib/libSPIRV-Tools-opt.a	7976568	arm64	library	5b5390f1cfefbcbb0a5e5674293b1fb1dc7cf4cdf002d75204862d20a03e5f42
-Batch 02	dependencies	libSPIRV-Tools-reduce.a	dependencies/output/lib/libSPIRV-Tools-reduce.a	489448	arm64	library	b2e310767507695e03af6a544fe005b396a0c9495cf14b2ed4e1700143d26573
-Batch 02	dependencies	libSPIRV-Tools.a	dependencies/output/lib/libSPIRV-Tools.a	3252976	arm64	library	40df953699b0297293db6f9661e77cf1c5b4606bfb309a8c8599d08de406da62
-Batch 02	dependencies	libSPIRV.a	dependencies/output/lib/libSPIRV.a	608	arm64	compatibility-stub	91b4c7bb970a1a060a595436758df93cc0810e49678e329eaf9df878100c0549
-Batch 02	dependencies	libass.a	dependencies/output/lib/libass.a	386512	arm64	library	e9f65f54d68d053ea378d1947e4c9baede707d5540518b43d8a03a211ffa6583
-Batch 02	dependencies	libdovi.a	dependencies/output/lib/libdovi.a	9283872	arm64	library	3c5717d971ed36af5fd054e165513886807f08bf95810bdee0c67d479d638601
-Batch 02	dependencies	libfreetype.a	dependencies/output/lib/libfreetype.a	935928	arm64	library	833243e3e875514dddbce66f701fa46ff0ac6d4afc8b2d4e184f0621b3c01d5c
-Batch 02	dependencies	libfribidi.a	dependencies/output/lib/libfribidi.a	138560	arm64	library	38cd329a6bf2437f2fbb71a841f45b659a5f22e3c2cc4a27c02938407e6baf38
-Batch 02	dependencies	libglslang-default-resource-limits.a	dependencies/output/lib/libglslang-default-resource-limits.a	43936	arm64	library	760bdb29a98d704ea4e4edcffe6ae26e4a69999b69316db7880ac8dbc5710c3f
-Batch 02	dependencies	libglslang.a	dependencies/output/lib/libglslang.a	5021864	arm64	library	f401b8ac34891e0666e0b9cb62c5974b3503f85298f6ed3a09d6f67dd1c79253
-Batch 02	dependencies	libharfbuzz-gpu.a	dependencies/output/lib/libharfbuzz-gpu.a	192256	arm64	library	c2694b3502fec29646a711af218fda95ea118133c90f3f76eef9cdc43202bbbe
-Batch 02	dependencies	libharfbuzz-raster.a	dependencies/output/lib/libharfbuzz-raster.a	104448	arm64	library	6ba4b9026f35fc9a7ab00c5bfc2f7d1e57650873364d45665950133603741d49
-Batch 02	dependencies	libharfbuzz-subset.a	dependencies/output/lib/libharfbuzz-subset.a	6232400	arm64	library	52f40304ff1ceda465665e2a07388246f3f8603d12f234517fe63173e0642850
-Batch 02	dependencies	libharfbuzz-vector.a	dependencies/output/lib/libharfbuzz-vector.a	270848	arm64	library	48f40b4de6eba124216c2e061ce8730b8fe7ecf4f16a07f6d6afdcb1f8a166ed
-Batch 02	dependencies	libharfbuzz.a	dependencies/output/lib/libharfbuzz.a	3044936	arm64	library	4971bca0c7680c53f890e7a0653da0903dd853a56f0765342564d7b7fdd5ce08
-Batch 02	dependencies	liblcms2.a	dependencies/output/lib/liblcms2.a	670824	arm64	library	c01a40ad48e2cc4ab9f045b60c9f7b222c36a4dfd7a1507167aeb88b11e04192
-Batch 02	dependencies	libplacebo.a	dependencies/output/lib/libplacebo.a	1889328	arm64	library	b0ad292061dccc1d261dbb2797d07b3bc3ea43df6a4491f3280b36e464d216a6
-Batch 02	dependencies	libspirv-cross-c.a	dependencies/output/lib/libspirv-cross-c.a	137656	arm64	library	eb4d6de8d92586eec273023d60cc3e410ddab49e74abb5c4488ac69d8bc2137b
-Batch 02	dependencies	libspirv-cross-core.a	dependencies/output/lib/libspirv-cross-core.a	744472	arm64	library	84efbcc42c678d69d66eca0ae239dcb0e50b5782ba5ab26dcff66b9a7d538402
-Batch 02	dependencies	libspirv-cross-cpp.a	dependencies/output/lib/libspirv-cross-cpp.a	142608	arm64	library	d3083de0b3d677fc2597855a798e1a5c56141aa44f4574474abfcef85c3a526b
-Batch 02	dependencies	libspirv-cross-glsl.a	dependencies/output/lib/libspirv-cross-glsl.a	1927232	arm64	library	1be62766f645d9d0ce9d403c3e54cadf14ff9ca894ef68d3e80692d48110aed0
-Batch 02	dependencies	libspirv-cross-hlsl.a	dependencies/output/lib/libspirv-cross-hlsl.a	934616	arm64	library	3ab171b34c97370121788a86570b6482675c3e677456ba41bd65130b132359ed
-Batch 02	dependencies	libspirv-cross-msl.a	dependencies/output/lib/libspirv-cross-msl.a	2608880	arm64	library	3dc25d975f9a8cb707082fea73898ef47722aa8287bcc5ec333e8a7831475bf2
-Batch 02	dependencies	libspirv-cross-reflect.a	dependencies/output/lib/libspirv-cross-reflect.a	110688	arm64	library	6243b77fabbe1be66d70f3373937ce50d15fb89505990cb23c9022bd07ee59c3
-Batch 02	dependencies	libspirv-cross-util.a	dependencies/output/lib/libspirv-cross-util.a	12088	arm64	library	4c60f2c1af20f8424c6b4d8d3ec5376c342a4b5193449af57aa2c4b3e5ed7dd3
-Batch 02	dependencies	libunibreak.a	dependencies/output/lib/libunibreak.a	155504	arm64	library	ab347d81ec918e5565de67ed775445b3f5453ddb43e0045987c9dba6e45fe5a1
-Batch 02	dependencies	libxxhash.a	dependencies/output/lib/libxxhash.a	42064	arm64	library	96fc746d85e3280f1d99d7e07f12aa3fbd414c8c2330d175bb81acd7450dea6c
-Batch 02	libmpv-arm-silicon-0.42	libmpv.a	libmpv-arm-silicon-0.42/output/lib/libmpv.a	6512848	arm64	library	e8e4e5aa4300d373828f0d197cca72bd88a4a166515b03b11192938d6f494869
+01	ffmpeg-arm-silicon-9.1	libavutil.a	ffmpeg-arm-silicon-9.1/output/lib/libavutil.a	1075456	arm64	LIB	1a604307d08a9df8892a0f2e80696f48aff8da4b0092a5060eb437639ce45a8c
+01	ffmpeg-arm-silicon-9.1	libavcodec.a	ffmpeg-arm-silicon-9.1/output/lib/libavcodec.a	18104736	arm64	LIB	21ddfb76312e1a4989f0496b7a877eeb2c0186ff9bf2fd8b7f72b50664abca97
+01	ffmpeg-arm-silicon-9.1	libavformat.a	ffmpeg-arm-silicon-9.1/output/lib/libavformat.a	4756264	arm64	LIB	35d3293648f63dde8419a91e2d55a4bce24f5dd4a0f5427dcdb61266e2c79bd5
+01	ffmpeg-arm-silicon-9.1	libavfilter.a	ffmpeg-arm-silicon-9.1/output/lib/libavfilter.a	5828952	arm64	LIB	bea1250fbe3167d9ac70e5840a93db5c8657764531ee743527ad27bf892be86f
+01	ffmpeg-arm-silicon-9.1	libswscale.a	ffmpeg-arm-silicon-9.1/output/lib/libswscale.a	1626336	arm64	LIB	815494c123b208140b7b454dfe27df6d9569447e0b98910fb40c54e20e7b50cd
+01	ffmpeg-arm-silicon-9.1	libswresample.a	ffmpeg-arm-silicon-9.1/output/lib/libswresample.a	139824	arm64	LIB	ff128f6c34225f0bc7a96fa77d949ce2b06bc72c9f76d80e72808170a7314a8a
+02	dependencies	libfreetype.a	dependencies/output/lib/libfreetype.a	935928	arm64	LIB	833243e3e875514dddbce66f701fa46ff0ac6d4afc8b2d4e184f0621b3c01d5c
+02	dependencies	libfribidi.a	dependencies/output/lib/libfribidi.a	138560	arm64	LIB	38cd329a6bf2437f2fbb71a841f45b659a5f22e3c2cc4a27c02938407e6baf38
+02	dependencies	libharfbuzz.a	dependencies/output/lib/libharfbuzz.a	3044936	arm64	LIB	4971bca0c7680c53f890e7a0653da0903dd853a56f0765342564d7b7fdd5ce08
+02	dependencies	libharfbuzz-gpu.a	dependencies/output/lib/libharfbuzz-gpu.a	192256	arm64	LIB	c2694b3502fec29646a711af218fda95ea118133c90f3f76eef9cdc43202bbbe
+02	dependencies	libharfbuzz-raster.a	dependencies/output/lib/libharfbuzz-raster.a	104448	arm64	LIB	6ba4b9026f35fc9a7ab00c5bfc2f7d1e57650873364d45665950133603741d49
+02	dependencies	libharfbuzz-vector.a	dependencies/output/lib/libharfbuzz-vector.a	270848	arm64	LIB	48f40b4de6eba124216c2e061ce8730b8fe7ecf4f16a07f6d6afdcb1f8a166ed
+02	dependencies	libharfbuzz-subset.a	dependencies/output/lib/libharfbuzz-subset.a	6232400	arm64	LIB	52f40304ff1ceda465665e2a07388246f3f8603d12f234517fe63173e0642850
+02	dependencies	libunibreak.a	dependencies/output/lib/libunibreak.a	155504	arm64	LIB	ab347d81ec918e5565de67ed775445b3f5453ddb43e0045987c9dba6e45fe5a1
+02	dependencies	libass.a	dependencies/output/lib/libass.a	386512	arm64	LIB	e9f65f54d68d053ea378d1947e4c9baede707d5540518b43d8a03a211ffa6583
+02	dependencies	liblcms2.a	dependencies/output/lib/liblcms2.a	670824	arm64	LIB	c01a40ad48e2cc4ab9f045b60c9f7b222c36a4dfd7a1507167aeb88b11e04192
+02	dependencies	libdovi.a	dependencies/output/lib/libdovi.a	9283872	arm64	LIB	3c5717d971ed36af5fd054e165513886807f08bf95810bdee0c67d479d638601
+02	dependencies	libxxhash.a	dependencies/output/lib/libxxhash.a	42064	arm64	LIB	96fc746d85e3280f1d99d7e07f12aa3fbd414c8c2330d175bb81acd7450dea6c
+02	dependencies	libplacebo.a	dependencies/output/lib/libplacebo.a	1889328	arm64	LIB	b0ad292061dccc1d261dbb2797d07b3bc3ea43df6a4491f3280b36e464d216a6
+02	dependencies	libSPIRV-Tools.a	dependencies/output/lib/libSPIRV-Tools.a	3252976	arm64	LIB	40df953699b0297293db6f9661e77cf1c5b4606bfb309a8c8599d08de406da62
+02	dependencies	libSPIRV-Tools-opt.a	dependencies/output/lib/libSPIRV-Tools-opt.a	7976568	arm64	LIB	5b5390f1cfefbcbb0a5e5674293b1fb1dc7cf4cdf002d75204862d20a03e5f42
+02	dependencies	libSPIRV-Tools-link.a	dependencies/output/lib/libSPIRV-Tools-link.a	317120	arm64	LIB	4136e1d5e99e2a3ca79a1352ce22984aab02c57a25601a99568ccb5af86bf88f
+02	dependencies	libSPIRV-Tools-diff.a	dependencies/output/lib/libSPIRV-Tools-diff.a	304240	arm64	LIB	cf678fe1300a1cc6246e1bfc26d59a9c882c72b8aeabd54796ab14340f0ddad9
+02	dependencies	libSPIRV-Tools-lint.a	dependencies/output/lib/libSPIRV-Tools-lint.a	161736	arm64	LIB	28e8fb55bbad915080dfb8959c455834613a4c1daee0aa50e82939bb7533c84c
+02	dependencies	libSPIRV-Tools-reduce.a	dependencies/output/lib/libSPIRV-Tools-reduce.a	489448	arm64	LIB	b2e310767507695e03af6a544fe005b396a0c9495cf14b2ed4e1700143d26573
+02	dependencies	libspirv-cross-core.a	dependencies/output/lib/libspirv-cross-core.a	744472	arm64	LIB	84efbcc42c678d69d66eca0ae239dcb0e50b5782ba5ab26dcff66b9a7d538402
+02	dependencies	libspirv-cross-glsl.a	dependencies/output/lib/libspirv-cross-glsl.a	1927232	arm64	LIB	1be62766f645d9d0ce9d403c3e54cadf14ff9ca894ef68d3e80692d48110aed0
+02	dependencies	libspirv-cross-msl.a	dependencies/output/lib/libspirv-cross-msl.a	2608880	arm64	LIB	3dc25d975f9a8cb707082fea73898ef47722aa8287bcc5ec333e8a7831475bf2
+02	dependencies	libspirv-cross-hlsl.a	dependencies/output/lib/libspirv-cross-hlsl.a	934616	arm64	LIB	3ab171b34c97370121788a86570b6482675c3e677456ba41bd65130b132359ed
+02	dependencies	libspirv-cross-cpp.a	dependencies/output/lib/libspirv-cross-cpp.a	142608	arm64	LIB	d3083de0b3d677fc2597855a798e1a5c56141aa44f4574474abfcef85c3a526b
+02	dependencies	libspirv-cross-c.a	dependencies/output/lib/libspirv-cross-c.a	137656	arm64	LIB	eb4d6de8d92586eec273023d60cc3e410ddab49e74abb5c4488ac69d8bc2137b
+02	dependencies	libspirv-cross-reflect.a	dependencies/output/lib/libspirv-cross-reflect.a	110688	arm64	LIB	6243b77fabbe1be66d70f3373937ce50d15fb89505990cb23c9022bd07ee59c3
+02	dependencies	libspirv-cross-util.a	dependencies/output/lib/libspirv-cross-util.a	12088	arm64	LIB	4c60f2c1af20f8424c6b4d8d3ec5376c342a4b5193449af57aa2c4b3e5ed7dd3
+02	dependencies	libglslang.a	dependencies/output/lib/libglslang.a	5021864	arm64	LIB	f401b8ac34891e0666e0b9cb62c5974b3503f85298f6ed3a09d6f67dd1c79253
+02	dependencies	libglslang-default-resource-limits.a	dependencies/output/lib/libglslang-default-resource-limits.a	43936	arm64	LIB	760bdb29a98d704ea4e4edcffe6ae26e4a69999b69316db7880ac8dbc5710c3f
+02	dependencies	libSPIRV.a	dependencies/output/lib/libSPIRV.a	608	arm64	STUB	91b4c7bb970a1a060a595436758df93cc0810e49678e329eaf9df878100c0549
+02	dependencies	libMachineIndependent.a	dependencies/output/lib/libMachineIndependent.a	608	arm64	STUB	91b4c7bb970a1a060a595436758df93cc0810e49678e329eaf9df878100c0549
+02	dependencies	libOSDependent.a	dependencies/output/lib/libOSDependent.a	608	arm64	STUB	91b4c7bb970a1a060a595436758df93cc0810e49678e329eaf9df878100c0549
+02	dependencies	libGenericCodeGen.a	dependencies/output/lib/libGenericCodeGen.a	608	arm64	STUB	91b4c7bb970a1a060a595436758df93cc0810e49678e329eaf9df878100c0549
+02	dependencies	libMoltenVK.a	dependencies/output/lib/libMoltenVK.a	6996096	arm64	LIB	24476fd42e5178ba659907b2f8a1d8b059fe2f4a5fef02853d727f909655e162
+02	libmpv-arm-silicon-0.42	libmpv.a	libmpv-arm-silicon-0.42/output/lib/libmpv.a	6512848	arm64	LIB	e8e4e5aa4300d373828f0d197cca72bd88a4a166515b03b11192938d6f494869
+03	dependencies	libdav1d.a	dependencies/output/lib/libdav1d.a	1092056	arm64	LIB	7d8bd5d983df2bed16445a39e538ac875efe5b4184e5d9286072e30e695d3342
+03	dependencies	libSvtAv1Enc.a	dependencies/output/lib/libSvtAv1Enc.a	5744608	arm64	LIB	bb087b7c35fb25339b0c351c13dbea4d4caaa097df9b65d20bb6cdef9b7c5d84
+03	dependencies	libaom.a	dependencies/output/lib/libaom.a	8626832	arm64	LIB	dc46190693f06cd72df0511fe354522edd9c3000ea4e565aaa776c81603e8ceb
+03	dependencies	libx264.a	dependencies/output/lib/libx264.a	1974728	arm64	LIB	67a7c7aae5a33412489ee1029986c475dcf567358bc222f17708ec1b5284bfe0
+03	dependencies	libx265.a	dependencies/output/lib/libx265.a	12504448	arm64	LIB	71ddc47a14cd3efb9e7d630ccd45c7deff4b08e93e829352d569b22acea078f1
+03	dependencies	libopenh264.a	dependencies/output/lib/libopenh264.a	1468736	arm64	LIB	6249ff667bea654cc12fb5d654396cdba3090f4212d210568cd7da8125c9a46d
+03	dependencies	libvpx.a	dependencies/output/lib/libvpx.a	3277360	arm64	LIB	cf697314243683c83df683c7926118c21ce2c39c435040dd420fb4e50cc25753
+03	dependencies	libtheora.a	dependencies/output/lib/libtheora.a	199248	arm64	LIB	aac94dd8344941185d76ccdd55d48b0fda462f01b980c38be6164613181e2c1c
+03	dependencies	libtheoraenc.a	dependencies/output/lib/libtheoraenc.a	169200	arm64	LIB	bce1f2e47a2953cde6757f41755e0ab7b6e5e0b6bc1fc70a4516ed2bfd9a89a1
+03	dependencies	libtheoradec.a	dependencies/output/lib/libtheoradec.a	61216	arm64	LIB	d680a1265163cc193663a5dcfd361a94fe214be41b38806c3f13d3b5c276ed4e
+03	dependencies	libvvdec.a	dependencies/output/lib/libvvdec.a	5074576	arm64	LIB	e166e7ba8ee50307bc0fd460df88c4ac34d5b33185e878ce6b156783cd0790fd
+03	dependencies	libvvenc.a	dependencies/output/lib/libvvenc.a	6812344	arm64	LIB	7a4c71a71b8f806b2772514d81b9887756bb546e8f1f27e9b2245d9801f435ed
+05	dependencies	libogg.a	dependencies/output/lib/libogg.a	30464	arm64	LIB	64e7fd7182f8e328ed5a954403692e33401cf1466954393676da3d80bb6ebd26

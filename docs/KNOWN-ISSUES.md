@@ -87,3 +87,143 @@ artifacts and update integration metadata.
 - Preserve upstream source code.
 - No premature performance optimization.
 - Record warnings rather than suppressing them.
+
+<!-- BEGIN BATCH-03-ISSUES -->
+## Batch 03 known issues and deferred work
+
+### Deferred correctness review
+
+- x265: non-trivially copyable C++ objects passed to memset.
+- x265: symbol-free assembly archive members.
+- x264: unused functions and variables.
+- libogg: obsolete linker flag and deprecated -O4.
+- VVC joint pkg-config linkage: duplicate -lc++ warning.
+
+Warnings are retained rather than globally suppressed.
+The successful smoke tests do not establish that all
+warning conditions are harmless.
+
+### Resolved build and test issues
+
+- libvpx: incorrect iOS target replaced with macOS target.
+- VVdeC: duplicate payload release in the test corrected.
+- VVdeC: pkg-config package name corrected to libvvdec.
+- VVenC: access-unit cleanup API corrected.
+- VVenC: dynamic dependency checker corrected.
+
+### Outstanding engineering work
+
+- Complete FFmpeg and libmpv codec reintegration.
+- Real-world media playback and codec regression.
+- dav1d actual AV1 decoding test.
+- SVT-AV1 actual frame encoding test.
+- Clean-environment full pipeline rebuild.
+- Remove verification dependence on staging directories.
+- Confirm macOS deployment compatibility across machines.
+- Third-party license and patent compliance review.
+- Establish performance baseline before optimization.
+
+### Recorded build warnings
+
+
+### dav1d 1.5.5
+
+Recorded warning lines: 0.
+
+No matching warning lines in the build log.
+
+### SVT-AV1 4.3.1
+
+Recorded warning lines: 0.
+
+No matching warning lines in the build log.
+
+### libaom 3.15.3
+
+Recorded warning lines: 0.
+
+No matching warning lines in the build log.
+
+### x264 r3222
+
+Recorded warning lines: 5.
+
+```text
+[1x] ../../source/x264/common/cpu.c:111:22: warning: unused function 'x264_getauxval' [-Wunused-function]
+[2x] ../../source/x264/encoder/cavlc.c:128:18: warning: variable 'i_sign' set but not used [-Wunused-but-set-variable]
+[2x] ../../source/x264/encoder/ratecontrol.c:2883:9: warning: variable 'iterations' set but not used [-Wunused-but-set-variable]
+```
+
+### x265 4.3
+
+Recorded warning lines: 138.
+
+```text
+[3x] CMake Warning:
+[35x] ${ROOT}/dependencies/source/x265-4.3/source/common/lowres.h:42:32: warning: first argument in call to 'memset' is a pointer to non-trivially copyable type 'x265_12bit::ReferencePlanes' [-Wnontrivial-memcall]
+[3x] ${ROOT}/dependencies/source/x265-4.3/source/encoder/frameencoder.cpp:62:12: warning: first argument in call to 'memset' is a pointer to non-trivially copyable type 'RateControlEntry' [-Wnontrivial-memcall]
+[3x] ${ROOT}/dependencies/source/x265-4.3/source/common/frame.cpp:50:12: warning: first argument in call to 'memset' is a pointer to non-trivially copyable type 'Lowres' [-Wnontrivial-memcall]
+[3x] ${ROOT}/dependencies/source/x265-4.3/source/common/framedata.cpp:92:12: warning: first argument in call to 'memset' is a pointer to non-trivially copyable type 'RCStatRow' [-Wnontrivial-memcall]
+[1x] ${ROOT}/dependencies/source/x265-4.3/source/common/cudata.cpp:116:12: warning: first argument in call to 'memset' is a pointer to non-trivially copyable type 'x265_12bit::CUData' [-Wnontrivial-memcall]
+[35x] ${ROOT}/dependencies/source/x265-4.3/source/common/lowres.h:42:32: warning: first argument in call to 'memset' is a pointer to non-trivially copyable type 'x265_10bit::ReferencePlanes' [-Wnontrivial-memcall]
+[1x] ${ROOT}/dependencies/source/x265-4.3/source/common/cudata.cpp:116:12: warning: first argument in call to 'memset' is a pointer to non-trivially copyable type 'x265_10bit::CUData' [-Wnontrivial-memcall]
+[35x] ${ROOT}/dependencies/source/x265-4.3/source/common/lowres.h:42:32: warning: first argument in call to 'memset' is a pointer to non-trivially copyable type 'x265::ReferencePlanes' [-Wnontrivial-memcall]
+[1x] ${ROOT}/dependencies/source/x265-4.3/source/common/cudata.cpp:116:12: warning: first argument in call to 'memset' is a pointer to non-trivially copyable type 'x265::CUData' [-Wnontrivial-memcall]
+[3x] libtool: warning: 'libx265.a(asm.S.o)' has no symbols
+[3x] libtool: warning: 'libx265.a(mc-a-common.S.o)' has no symbols
+[3x] libtool: warning: 'libx265.a(pixel-util-common.S.o)' has no symbols
+[3x] libtool: warning: 'libx265.a(p2s-common.S.o)' has no symbols
+[3x] libtool: warning: 'libx265.a(ssd-a-common.S.o)' has no symbols
+[3x] libtool: warning: 'libx265.a(asm-sve.S.o)' has no symbols
+```
+
+### OpenH264 2.7.0
+
+Recorded warning lines: 0.
+
+No matching warning lines in the build log.
+
+### libvpx 1.17.0
+
+Recorded warning lines: 0.
+
+No matching warning lines in the build log.
+
+### libogg 1.3.6
+
+Recorded warning lines: 5.
+
+```text
+[1x] checking for -single_module linker flag... ld: warning: -single_module is obsolete
+[1x] clangclang: : warning: warning: -O4 is equivalent to -O3 [-Wdeprecated]-O4 is equivalent to -O3 [-Wdeprecated]
+[2x] clang: warning: -O4 is equivalent to -O3 [-Wdeprecated]
+[1x] libtool: warning: remember to run 'libtool --finish ${ROOT}/dependencies/output/lib'
+```
+
+### libtheora 1.2.0
+
+Recorded warning lines: 8.
+
+```text
+[1x] checking for -single_module linker flag... ld: warning: -single_module is obsolete
+[1x] configure: WARNING: *** doxygen not found, API documentation will not be built
+[1x] configure: WARNING: *** Format Specification will not built.
+[1x] configure: WARNING: *** Unable to find SDL -- Not compiling example players ***
+[1x] configure: WARNING: OSS audio support not found -- not compiling player_example
+[1x] echo "*** Warning: Doxygen not found; documentation will not be built."
+[1x] *** Warning: Doxygen not found; documentation will not be built.
+[1x] libtool: warning: remember to run 'libtool --finish ${ROOT}/dependencies/output/lib'
+```
+
+### VVdeC 3.2.1
+
+Recorded warning lines: 0.
+
+No matching warning lines in the build log.
+
+### VVenC 1.14.0
+
+Recorded warning lines: 0.
+
+No matching warning lines in the build log.
+<!-- END BATCH-03-ISSUES -->

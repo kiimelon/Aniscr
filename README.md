@@ -1,3 +1,42 @@
+<!-- BEGIN CURRENT-BASELINE -->
+## Current static library baseline
+
+Updated: 2026-12-07
+
+| Metric | Current result |
+|---|---:|
+| Verified static archives | 54 |
+| Substantive archives | 50 |
+| Compatibility stubs | 4 |
+| Archive footprint | 133.14 MiB |
+| Global verification groups | 27 |
+| Batch 01 archives | 6 |
+| Batch 02 archives | 35 |
+| Batch 03 archives | 12 |
+| Batch 05 early archives | 1 |
+
+Batch 03 video codec construction is complete.
+All ten planned source projects passed verification.
+
+libogg was built early for libtheora and remains
+assigned to Batch 05.
+
+The previous batch statistics below are historical.
+The authoritative current inventory is dep-versions.env.
+
+Target: native ARM64 macOS static libraries.
+No third-party dynamic library artifacts were found
+in the audited library directories.
+
+The new codec libraries have not yet been reintegrated
+into FFmpeg and libmpv.
+
+Full integration, performance baselines and optimization
+will follow completion of dependency construction.
+
+See [Batch 03 report](docs/BATCH-03.md).
+<!-- END CURRENT-BASELINE -->
+
 # Aniscr
 
 A native Apple Silicon media player project.
