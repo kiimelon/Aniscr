@@ -1,0 +1,14 @@
+prefix=/Users/keelon/Projects/Aniscr/ffmpeg-arm-silicon-9.1/output
+exec_prefix=${prefix}
+libdir=/Users/keelon/Projects/Aniscr/ffmpeg-arm-silicon-9.1/output/lib
+includedir=/Users/keelon/Projects/Aniscr/ffmpeg-arm-silicon-9.1/output/include
+
+Name: libavcodec
+Description: FFmpeg codec library
+Version: 63.24.100
+Requires: libswresample >= 7.6.100, libavutil >= 61.19.100
+Requires.private:
+Conflicts:
+Libs: -L${libdir}  -lavcodec -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lvpx -lm -lm -lpthread -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lvpx -lm -lm -lpthread -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lvpx -lm -lm -lpthread -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lvpx -lm -lm -lpthread -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lwebpmux -lwebp -lsharpyuv -lm -llzma -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -laribcaption -lc++ -framework CoreFoundation -framework CoreGraphics -framework CoreText -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -ldav1d -lsnappy -lc++ -framework AudioToolbox -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -laom -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -ljxl -lhwy -lbrotlienc -lbrotlidec -lbrotlicommon -lm -ljxl_cms -lm -lc++ -llcms2 -lm -lpthread -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -ljxl_threads -lm -lmp3lame -lm -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lopenjp2 -lm -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lopus -lm -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lspeex -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lSvtAv1Enc -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -ltheoraenc -ltheoradec -logg -ltwolame -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lvorbis -logg -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lvorbisenc -lvorbis -logg -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lvvenc -lc++ -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lwebp -lsharpyuv -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lx264 -lpthread -lm -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lx265 -lc++ -ldl -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lopenh264 -lm -pthread -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lz -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lMoltenVK -framework VideoToolbox -framework CoreFoundation -framework CoreMedia -framework CoreVideo -framework CoreServices
+Libs.private:
+Cflags: -I${includedir}

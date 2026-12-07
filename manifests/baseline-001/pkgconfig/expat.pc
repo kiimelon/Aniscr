@@ -1,0 +1,5 @@
+Name: expat
+Description: Apple macOS SDK Expat
+Version: 2.7.4
+Libs: -lexpat
+Cflags:

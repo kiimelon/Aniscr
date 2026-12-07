@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(cd "$(dirname "$0")/../.." && pwd)/scripts/build-policy.sh"
+export CFLAGS="$ANISCR_COMMON_CFLAGS"
+export CXXFLAGS="$ANISCR_COMMON_CFLAGS"
+export LDFLAGS="$ANISCR_COMMON_LDFLAGS"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/../dep-versions.env"
 
@@ -16,7 +21,7 @@ export CC="$(xcrun --find clang)"
 export CXX="$(xcrun --find clang++)"
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 
-export CFLAGS="-arch arm64 -isysroot $SDKROOT"
+export CFLAGS="-arch arm64 -mcpu=$ANISCR_CPU_BASELINE -isysroot $SDKROOT"
 export CXXFLAGS="$CFLAGS"
 export LDFLAGS="$CFLAGS"
 

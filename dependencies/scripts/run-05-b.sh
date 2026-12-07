@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(cd "$(dirname "$0")/../.." && pwd)/scripts/build-policy.sh"
+export CFLAGS="$ANISCR_COMMON_CFLAGS"
+export CXXFLAGS="$ANISCR_COMMON_CFLAGS"
+export LDFLAGS="$ANISCR_COMMON_LDFLAGS"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="$(dirname "$ROOT")"
 
@@ -14,7 +19,7 @@ test "$(uname -m)" = arm64
 export CC="$(xcrun --find clang)"
 export CXX="$(xcrun --find clang++)"
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
-export MACOSX_DEPLOYMENT_TARGET=12.0
+export MACOSX_DEPLOYMENT_TARGET="$ANISCR_DEPLOYMENT_TARGET"
 
 export PKG_CONFIG_PATH=""
 export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
@@ -176,7 +181,7 @@ cmake_build() {
         -DCMAKE_INSTALL_LIBDIR=lib \
         -DCMAKE_OSX_ARCHITECTURES=arm64 \
         -DCMAKE_OSX_SYSROOT="$SDKROOT" \
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=$ANISCR_DEPLOYMENT_TARGET \
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
         -DBUILD_SHARED_LIBS=OFF \
         -DCMAKE_PREFIX_PATH="$PREFIX" \
@@ -493,10 +498,10 @@ autotools_build() {
     (
         cd "$BUILD/obj"
 
-        export CFLAGS="-arch arm64 -isysroot $SDKROOT -mmacosx-version-min=12.0"
+        export CFLAGS="-arch arm64 -mcpu=$ANISCR_CPU_BASELINE -isysroot $SDKROOT -mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET"
         export CXXFLAGS="$CFLAGS"
         export CPPFLAGS="-I$PREFIX/include"
-        export LDFLAGS="-arch arm64 -L$PREFIX/lib -isysroot $SDKROOT -mmacosx-version-min=12.0"
+        export LDFLAGS="-arch arm64 -L$PREFIX/lib -isysroot $SDKROOT -mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET"
 
         "$SRC/configure" \
             --prefix="$PREFIX" \
@@ -725,7 +730,7 @@ build_bs2b() {
                 "$CXX" \
                     -arch arm64 \
                     -isysroot "$SDKROOT" \
-                    -mmacosx-version-min=12.0 \
+                    -mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET \
                     -std=c++11 \
                     -O2 -fPIC \
                     -I"$SRC/src" \
@@ -736,7 +741,7 @@ build_bs2b() {
                 "$CC" \
                     -arch arm64 \
                     -isysroot "$SDKROOT" \
-                    -mmacosx-version-min=12.0 \
+                    -mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET \
                     -std=gnu99 \
                     -O2 -fPIC \
                     -I"$SRC/src" \
@@ -871,10 +876,10 @@ c = '$CC'
 cpp = '$CXX'
 
 [built-in options]
-c_args = ['-arch', 'arm64', '-isysroot', '$SDKROOT', '-mmacosx-version-min=12.0']
-cpp_args = ['-arch', 'arm64', '-isysroot', '$SDKROOT', '-mmacosx-version-min=12.0', '-include', 'stddef.h']
-c_link_args = ['-arch', 'arm64', '-mmacosx-version-min=12.0']
-cpp_link_args = ['-arch', 'arm64', '-mmacosx-version-min=12.0']
+c_args = ['-arch', 'arm64', '-isysroot', '$SDKROOT', '-mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET']
+cpp_args = ['-arch', 'arm64', '-isysroot', '$SDKROOT', '-mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET', '-include', 'stddef.h']
+c_link_args = ['-arch', 'arm64', '-mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET']
+cpp_link_args = ['-arch', 'arm64', '-mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET']
 NATIVE
 
     if [ -f "$BUILD/obj/meson-private/coredata.dat" ]; then

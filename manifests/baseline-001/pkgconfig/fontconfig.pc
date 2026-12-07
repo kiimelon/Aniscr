@@ -1,0 +1,16 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+includedir=${prefix}/include
+libdir=${prefix}/lib
+
+sysconfdir=/Users/keelon/Projects/Aniscr/dependencies/output/etc
+localstatedir=/Users/keelon/Projects/Aniscr/dependencies/output/var
+confdir=/Users/keelon/Projects/Aniscr/dependencies/output/etc/fonts
+cachedir=/Users/keelon/Projects/Aniscr/dependencies/output/var/cache/fontconfig
+
+Name: Fontconfig
+Description: Font configuration and customization library
+Version: 2.18.4
+Requires: freetype2 >=  21.0.15, expat
+Libs: -L${libdir} -lfontconfig -lm
+Cflags: -I${includedir}
+Libs.private: -Wl,-weak-lhvf -lz -lbz2 -liconv

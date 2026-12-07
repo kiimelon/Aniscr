@@ -2,6 +2,11 @@
 
 set -euo pipefail
 
+source "$(cd "$(dirname "$0")/../.." && pwd)/scripts/build-policy.sh"
+export CFLAGS="$ANISCR_COMMON_CFLAGS"
+export CXXFLAGS="$ANISCR_COMMON_CFLAGS"
+export LDFLAGS="$ANISCR_COMMON_LDFLAGS"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/../dep-versions.env"
 
@@ -37,7 +42,7 @@ unset CMAKE_PREFIX_PATH
         -DCMAKE_INSTALL_LIBDIR=lib \
         -DCMAKE_OSX_ARCHITECTURES=arm64 \
         -DCMAKE_OSX_SYSROOT="$SDKROOT" \
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=$ANISCR_DEPLOYMENT_TARGET \
         -DCMAKE_PREFIX_PATH="$SPIRV" \
         -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF \
         -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF \

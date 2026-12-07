@@ -1,0 +1,10 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+exec_prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+libdir=/Users/keelon/Projects/Aniscr/dependencies/output/lib
+includedir=/Users/keelon/Projects/Aniscr/dependencies/output/include
+
+Name: libjpeg
+Description: A SIMD-accelerated JPEG codec that provides the libjpeg API
+Version: 3.2.1
+Libs: -L${libdir} -ljpeg
+Cflags: -I${includedir}

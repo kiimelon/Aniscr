@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(cd "$(dirname "$0")/../.." && pwd)/scripts/build-policy.sh"
+export CFLAGS="$ANISCR_COMMON_CFLAGS"
+export CXXFLAGS="$ANISCR_COMMON_CFLAGS"
+export LDFLAGS="$ANISCR_COMMON_LDFLAGS"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="$(dirname "$ROOT")"
 
@@ -14,7 +19,7 @@ test "$(uname -m)" = arm64
 export CC="$(xcrun --find clang)"
 export CXX="$(xcrun --find clang++)"
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
-export MACOSX_DEPLOYMENT_TARGET=27.2
+export MACOSX_DEPLOYMENT_TARGET="$ANISCR_DEPLOYMENT_TARGET"
 
 export PKG_CONFIG_PATH=""
 export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
@@ -176,7 +181,7 @@ cmake_build() {
         -DCMAKE_INSTALL_LIBDIR=lib \
         -DCMAKE_OSX_ARCHITECTURES=arm64 \
         -DCMAKE_OSX_SYSROOT="$SDKROOT" \
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=27.2 \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=$ANISCR_DEPLOYMENT_TARGET \
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
         -DBUILD_SHARED_LIBS=OFF \
         -DCMAKE_PREFIX_PATH="$PREFIX" \
@@ -262,6 +267,8 @@ PY
 }
 
 verify_install() {
+    python3 "$REPO/scripts/audit-deployment.py" "$ANISCR_DEPLOYMENT_TARGET" "$STAGE$PREFIX/lib"
+
     local NAME="$1"
     shift
 
@@ -493,10 +500,10 @@ autotools_build() {
     (
         cd "$BUILD/obj"
 
-        export CFLAGS="-arch arm64 -isysroot $SDKROOT -mmacosx-version-min=27.2"
+        export CFLAGS="-arch arm64 -mcpu=$ANISCR_CPU_BASELINE -isysroot $SDKROOT -mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET"
         export CXXFLAGS="$CFLAGS"
         export CPPFLAGS="-I$PREFIX/include"
-        export LDFLAGS="-arch arm64 -L$PREFIX/lib -isysroot $SDKROOT -mmacosx-version-min=27.2"
+        export LDFLAGS="-arch arm64 -L$PREFIX/lib -isysroot $SDKROOT -mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET"
 
         "$SRC/configure" \
             --prefix="$PREFIX" \
@@ -559,6 +566,8 @@ PYFIX
 # Archive-based projects have no upstream Git checkout.
 # Keep verification separate from source acquisition.
 verify_release() {
+    python3 "$REPO/scripts/audit-deployment.py" "$ANISCR_DEPLOYMENT_TARGET" "$STAGE$PREFIX/lib"
+
     local name="$1"
     shift
 
@@ -714,10 +723,10 @@ c = '$CC'
 cpp = '$CXX'
 
 [built-in options]
-c_args = ['-arch', 'arm64', '-isysroot', '$SDKROOT', '-mmacosx-version-min=27.2']
-cpp_args = ['-arch', 'arm64', '-isysroot', '$SDKROOT', '-mmacosx-version-min=27.2']
-c_link_args = ['-arch', 'arm64', '-isysroot', '$SDKROOT', '-mmacosx-version-min=27.2']
-cpp_link_args = ['-arch', 'arm64', '-isysroot', '$SDKROOT', '-mmacosx-version-min=27.2']
+c_args = ['-arch', 'arm64', '-mcpu=$ANISCR_CPU_BASELINE', '-isysroot', '$SDKROOT', '-mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET']
+cpp_args = ['-arch', 'arm64', '-mcpu=$ANISCR_CPU_BASELINE', '-isysroot', '$SDKROOT', '-mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET']
+c_link_args = ['-arch', 'arm64', '-mcpu=$ANISCR_CPU_BASELINE', '-isysroot', '$SDKROOT', '-mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET']
+cpp_link_args = ['-arch', 'arm64', '-mcpu=$ANISCR_CPU_BASELINE', '-isysroot', '$SDKROOT', '-mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET']
 NATIVE
 
     local options_file="$SRC/meson_options.txt"
@@ -818,7 +827,7 @@ PY
 
     verify_release fontconfig \
         "$PREFIX/lib/libfreetype.a" \
-        -lexpat -lhvf -lz -lbz2 \
+        -lexpat -Wl,-weak-lhvf -lz -lbz2 \
         -liconv -lm -pthread
 
     # Install Fontconfig runtime configuration resources.
@@ -904,8 +913,8 @@ build_openssl() {
         export CC
         export CXX
 
-        export CFLAGS="-arch arm64 -isysroot $SDKROOT -mmacosx-version-min=27.2"
-        export LDFLAGS="-arch arm64 -isysroot $SDKROOT -mmacosx-version-min=27.2"
+        export CFLAGS="-arch arm64 -mcpu=$ANISCR_CPU_BASELINE -isysroot $SDKROOT -mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET"
+        export LDFLAGS="-arch arm64 -mcpu=$ANISCR_CPU_BASELINE -isysroot $SDKROOT -mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET"
 
         perl "$SRC/Configure" \
             darwin64-arm64-cc \

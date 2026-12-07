@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(cd "$(dirname "$0")/../.." && pwd)/scripts/build-policy.sh"
+export CFLAGS="$ANISCR_COMMON_CFLAGS"
+export CXXFLAGS="$ANISCR_COMMON_CFLAGS"
+export LDFLAGS="$ANISCR_COMMON_LDFLAGS"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="$(dirname "$ROOT")"
 
@@ -14,7 +19,7 @@ test "$(uname -m)" = arm64
 export CC="$(xcrun --find clang)"
 export CXX="$(xcrun --find clang++)"
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
-export MACOSX_DEPLOYMENT_TARGET=12.0
+export MACOSX_DEPLOYMENT_TARGET="$ANISCR_DEPLOYMENT_TARGET"
 
 export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
 export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
@@ -176,7 +181,7 @@ cmake_build() {
         -DCMAKE_INSTALL_LIBDIR=lib \
         -DCMAKE_OSX_ARCHITECTURES=arm64 \
         -DCMAKE_OSX_SYSROOT="$SDKROOT" \
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=$ANISCR_DEPLOYMENT_TARGET \
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
         -DBUILD_SHARED_LIBS=OFF \
         -DCMAKE_PREFIX_PATH="$PREFIX" \
@@ -262,6 +267,8 @@ PY
 }
 
 verify_install() {
+    python3 "$REPO/scripts/audit-deployment.py" "$ANISCR_DEPLOYMENT_TARGET" "$STAGE$PREFIX/lib"
+
     local NAME="$1"
     shift
 
@@ -634,7 +641,7 @@ PY
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_OSX_ARCHITECTURES=arm64 \
         -DCMAKE_OSX_SYSROOT="$SDKROOT" \
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=$ANISCR_DEPLOYMENT_TARGET \
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
         -DBUILD_SHARED_LIBS=OFF \
         -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \

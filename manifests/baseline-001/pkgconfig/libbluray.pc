@@ -1,0 +1,10 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+includedir=${prefix}/include
+libdir=${prefix}/lib
+
+Name: libbluray
+Description: library supporting Blu-ray playback
+Version: 1.5.2
+Requires: fontconfig, freetype2, libudfread >=  1.2.0, libxml-2.0 >=  2.6
+Libs: -L${libdir} -lbluray -framework CoreFoundation -framework DiskArbitration
+Cflags: -I${includedir}

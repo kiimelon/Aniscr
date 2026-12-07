@@ -1,0 +1,12 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+includedir=${prefix}/include
+libdir=${prefix}/lib
+
+Name: harfbuzz
+Description: HarfBuzz text shaping library
+Version: 15.2.0
+Requires: freetype2 >=  20.0.14
+Libs: -L${libdir} -lharfbuzz -lm -framework ApplicationServices
+Cflags: -I${includedir}/harfbuzz
+
+Libs.private: -lc++

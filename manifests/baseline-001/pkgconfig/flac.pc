@@ -1,0 +1,12 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+exec_prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+libdir=/Users/keelon/Projects/Aniscr/dependencies/output/lib
+includedir=/Users/keelon/Projects/Aniscr/dependencies/output/include
+
+Name: FLAC
+Description: Free Lossless Audio Codec Library
+Version: 1.5.0
+Requires.private: ogg
+Libs: -L${libdir} -lFLAC
+Libs.private: -lm
+Cflags: -I${includedir}

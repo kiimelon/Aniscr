@@ -2,6 +2,11 @@
 
 set -euo pipefail
 
+source "$(cd "$(dirname "$0")/../.." && pwd)/scripts/build-policy.sh"
+export CFLAGS="$ANISCR_COMMON_CFLAGS"
+export CXXFLAGS="$ANISCR_COMMON_CFLAGS"
+export LDFLAGS="$ANISCR_COMMON_LDFLAGS"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/../dep-versions.env"
 
@@ -29,7 +34,7 @@ unset CFLAGS CPPFLAGS LDFLAGS
     make -C "$BUILD" \
         CC="$CC" \
         AR="$AR" \
-        MOREFLAGS="-arch arm64 -isysroot $SDKROOT" \
+        MOREFLAGS="-arch arm64 -mcpu=$ANISCR_CPU_BASELINE -isysroot $SDKROOT" \
         libxxhash.a
 
     cp "$BUILD/libxxhash.a" "$PREFIX/lib/"

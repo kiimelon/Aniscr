@@ -1,0 +1,16 @@
+# Opus codec reference implementation pkg-config file
+
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+exec_prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+libdir=/Users/keelon/Projects/Aniscr/dependencies/output/lib
+includedir=/Users/keelon/Projects/Aniscr/dependencies/output/include
+
+Name: Opus
+Description: Opus IETF audio codec ( build)
+URL: https://opus-codec.org/
+Version: 1.6.1
+Requires:
+Conflicts:
+Libs: -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lopus
+Libs.private: -lm
+Cflags: -I/Users/keelon/Projects/Aniscr/dependencies/output/include/opus

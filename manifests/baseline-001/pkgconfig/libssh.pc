@@ -1,0 +1,12 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+exec_prefix=${prefix}
+libdir=/Users/keelon/Projects/Aniscr/dependencies/output/lib
+includedir=/Users/keelon/Projects/Aniscr/dependencies/output/include
+
+Name: libssh
+Description: The SSH Library
+Version: 0.12.2
+Libs: -L${libdir} -lssh
+Cflags: -I${includedir}
+Requires.private:  openssl
+Libs.private: -lz

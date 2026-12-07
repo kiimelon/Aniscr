@@ -1,0 +1,10 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: libbs2b
+Description: Bauer stereophonic-to-binaural DSP
+Version: 3.1.0
+Libs: -L${libdir} -lbs2b
+Libs.private: -lc++ -lm
+Cflags: -I${includedir} -I/Users/keelon/Projects/Aniscr/dependencies/output/include/bs2b

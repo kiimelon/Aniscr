@@ -1,0 +1,11 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+exec_prefix=${prefix}
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: Vulkan
+Description: Vulkan API provided by static MoltenVK
+Version: 1.4.357
+Libs: -L${libdir} -lMoltenVK
+Libs.private: -framework Metal -framework Foundation -framework QuartzCore -framework IOKit -framework IOSurface -framework CoreGraphics -framework AppKit -framework CoreFoundation -lc++ -lobjc
+Cflags: -I${includedir}

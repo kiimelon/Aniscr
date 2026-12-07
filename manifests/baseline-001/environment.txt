@@ -1,0 +1,17 @@
+2026年12月 7日 星期一 20时29分43秒 CST
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+arm64
+Apple M5 Max
+hw.memsize: 51539607552
+hw.logicalcpu: 18
+hw.physicalcpu: 18
+Xcode 27.1
+Build version 27A9269
+Apple clang version 21.0.0 (clang-2100.3.34.2)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)
+Target: arm64-apple-macosx27.2.0

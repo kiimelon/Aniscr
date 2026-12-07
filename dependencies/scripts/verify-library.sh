@@ -2,6 +2,8 @@
 
 set -euo pipefail
 
+source "$(cd "$(dirname "$0")/../.." && pwd)/scripts/build-policy.sh"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PREFIX="$ROOT/output"
 WORK="$ROOT/build/tests"

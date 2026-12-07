@@ -79,7 +79,7 @@ if selected("fontconfig"):
 
     s = p.read_text()
 
-    for flag in ("-lhvf", "-lz", "-lbz2", "-liconv"):
+    for flag in ("-Wl,-weak-lhvf", "-lz", "-lbz2", "-liconv"):
         s = add_field(s, "Libs.private", flag)
 
     p.write_text(s)

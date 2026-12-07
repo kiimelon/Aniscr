@@ -1,0 +1,10 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: libyuv
+Description: YUV conversion and scaling
+Version: eb6e7bb63738
+Libs: -L${libdir} -lyuv
+Libs.private: -ljpeg -lc++ -lm
+Cflags: -I${includedir}

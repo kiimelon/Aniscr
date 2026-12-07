@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(cd "$(dirname "$0")/../.." && pwd)/scripts/build-policy.sh"
+export CFLAGS="$ANISCR_COMMON_CFLAGS"
+export CXXFLAGS="$ANISCR_COMMON_CFLAGS"
+export LDFLAGS="$ANISCR_COMMON_LDFLAGS"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="$(dirname "$ROOT")"
 
@@ -14,7 +19,7 @@ test "$(uname -m)" = arm64
 export CC="$(xcrun --find clang)"
 export CXX="$(xcrun --find clang++)"
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
-export MACOSX_DEPLOYMENT_TARGET=12.0
+export MACOSX_DEPLOYMENT_TARGET="$ANISCR_DEPLOYMENT_TARGET"
 
 export PKG_CONFIG_PATH=""
 export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
@@ -176,7 +181,7 @@ cmake_build() {
         -DCMAKE_INSTALL_LIBDIR=lib \
         -DCMAKE_OSX_ARCHITECTURES=arm64 \
         -DCMAKE_OSX_SYSROOT="$SDKROOT" \
-        -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=$ANISCR_DEPLOYMENT_TARGET \
         -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
         -DBUILD_SHARED_LIBS=OFF \
         "$@"
@@ -370,9 +375,9 @@ build_zimg() {
     (
         cd "$BUILD/obj"
 
-        CFLAGS="-arch arm64 -isysroot $SDKROOT" \
-        CXXFLAGS="-arch arm64 -isysroot $SDKROOT" \
-        LDFLAGS="-arch arm64 -isysroot $SDKROOT" \
+        CFLAGS="-arch arm64 -mcpu=$ANISCR_CPU_BASELINE -isysroot $SDKROOT" \
+        CXXFLAGS="-arch arm64 -mcpu=$ANISCR_CPU_BASELINE -isysroot $SDKROOT" \
+        LDFLAGS="-arch arm64 -mcpu=$ANISCR_CPU_BASELINE -isysroot $SDKROOT" \
         "$COPY/configure" \
             --prefix="$PREFIX" \
             --enable-static \

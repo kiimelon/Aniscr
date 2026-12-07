@@ -2,6 +2,11 @@
 
 set -euo pipefail
 
+source "$(cd "$(dirname "$0")/../.." && pwd)/scripts/build-policy.sh"
+export CFLAGS="$ANISCR_COMMON_CFLAGS"
+export CXXFLAGS="$ANISCR_COMMON_CFLAGS"
+export LDFLAGS="$ANISCR_COMMON_LDFLAGS"
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PREFIX="$ROOT/output"
 
@@ -44,7 +49,7 @@ xcrun clang++ \
     -arch arm64 \
     -std=c++17 \
     -fobjc-arc \
-    -mmacosx-version-min=12.0 \
+    -mmacosx-version-min=$ANISCR_DEPLOYMENT_TARGET \
     $(pkg-config --cflags vulkan) \
     "$ROOT/tests/test-moltenvk.mm" \
     $(pkg-config --static --libs vulkan) \

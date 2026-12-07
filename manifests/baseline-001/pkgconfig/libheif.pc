@@ -1,0 +1,15 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: libheif
+Description: HEIF image codec.
+URL: https://github.com/strukturag/libheif
+Version: 1.23.7
+Requires:
+Requires.private: x265 openh264 x264 aom dav1d SvtAv1Enc libjpeg libopenjp2 libsharpyuv
+Libs: -L${libdir} -lheif
+Libs.private: -lc++
+Cflags: -I${includedir}
+Cflags.private: -DLIBHEIF_STATIC_BUILD
