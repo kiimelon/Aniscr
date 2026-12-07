@@ -126,6 +126,11 @@ run_verify() {
     run_verify Batch-04-05 \
         dependencies/scripts/verify-04-05.sh
 
+    echo "===== BATCH 06: GENERAL DEPENDENCIES ====="
+
+    run_verify Batch-06 \
+        dependencies/scripts/verify-06.sh
+
     echo "===== STATIC LIBRARY AUDIT ====="
 
     bash "$ROOT/scripts/audit-static-libraries.sh"

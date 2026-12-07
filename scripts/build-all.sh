@@ -166,6 +166,14 @@ mkdir -p "$ROOT/logs"
     run_step "Build and verify Batch 05-B" \
         "$DEPS/run-05-b.sh"
 
+    echo "===== BATCH 06: GENERAL DEPENDENCIES ====="
+
+    run_step "Build and verify Batch 06-A" \
+        "$DEPS/run-06-a.sh"
+
+    run_step "Build and verify Batch 06-B" \
+        "$DEPS/run-06-b.sh"
+
     unset ANISCR_DEFER_GLOBAL_AUDIT
 
     run_step "Global verification" \
