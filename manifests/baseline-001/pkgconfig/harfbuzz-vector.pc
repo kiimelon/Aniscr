@@ -1,0 +1,10 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+includedir=${prefix}/include
+libdir=${prefix}/lib
+
+Name: harfbuzz-vector
+Description: HarfBuzz vector converter
+Version: 15.2.0
+Requires: freetype2 >=  20.0.14, zlib, harfbuzz =  15.2.0
+Libs: -L${libdir} -lharfbuzz-vector -lm -lharfbuzz -framework ApplicationServices
+Cflags: -I${includedir}/harfbuzz

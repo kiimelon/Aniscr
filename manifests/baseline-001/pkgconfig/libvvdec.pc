@@ -1,0 +1,11 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+exec_prefix=bin
+libdir=/Users/keelon/Projects/Aniscr/dependencies/output/lib
+includedir=/Users/keelon/Projects/Aniscr/dependencies/output/include
+
+Name: libvvdec
+Description: Fraunhofer Versatile Video Decoder (VVdeC)
+Version: 3.2.1
+Libs: -L${libdir} -lvvdec
+Libs.private: -lc++
+Cflags: -I${includedir}

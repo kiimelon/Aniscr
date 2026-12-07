@@ -1,0 +1,14 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+exec_prefix=${prefix}
+libdir=/Users/keelon/Projects/Aniscr/dependencies/output/lib
+includedir=/Users/keelon/Projects/Aniscr/dependencies/output/include
+
+Name: libaribcaption
+Description: Portable ARIB STD-B24 Caption Decoder/Renderer
+URL: https://github.com/xqq/libaribcaption
+Version: 1.1.2
+Requires:
+Requires.private:
+Cflags: -I${includedir}
+Libs: -L${libdir} -laribcaption -lc++ -framework CoreFoundation -framework CoreGraphics -framework CoreText
+Libs.private:

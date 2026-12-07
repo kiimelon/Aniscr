@@ -1,0 +1,11 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+exec_prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+libdir=/Users/keelon/Projects/Aniscr/dependencies/output/lib
+includedir=/Users/keelon/Projects/Aniscr/dependencies/output/include
+
+Name: libturbojpeg
+Description: A SIMD-accelerated JPEG codec that provides the TurboJPEG API
+Version: 3.2.1
+
+Libs: -L${libdir} -lturbojpeg
+Cflags: -I${includedir}

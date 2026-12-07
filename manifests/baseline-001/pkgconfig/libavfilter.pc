@@ -1,0 +1,14 @@
+prefix=/Users/keelon/Projects/Aniscr/ffmpeg-arm-silicon-9.1/output
+exec_prefix=${prefix}
+libdir=/Users/keelon/Projects/Aniscr/ffmpeg-arm-silicon-9.1/output/lib
+includedir=/Users/keelon/Projects/Aniscr/ffmpeg-arm-silicon-9.1/output/include
+
+Name: libavfilter
+Description: FFmpeg audio/video filtering library
+Version: 12.8.100
+Requires: libswscale >= 10.5.100, libavformat >= 63.16.100, libavcodec >= 63.24.100, libswresample >= 7.6.100, libavutil >= 61.19.100
+Requires.private:
+Conflicts:
+Libs: -L${libdir}  -lavfilter -pthread -lm -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lz -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lbs2b -lc++ -lm -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lrubberband -lc++ -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lharfbuzz -lm -framework ApplicationServices -lfreetype -Wl,-weak-lhvf -lbz2 -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lfribidi -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lplacebo -lglslang -lglslang-default-resource-limits -lSPIRV-Tools-opt -lSPIRV-Tools -lxxhash -framework OpenGL -lm -ldl -lMoltenVK -framework Metal -framework Foundation -framework QuartzCore -framework IOKit -framework IOSurface -framework CoreGraphics -framework AppKit -framework CoreFoundation -lc++ -lobjc -llcms2 -lm -lpthread -ldovi -liconv -lSystem -lc -lm -liconv -lSystem -lc -lm -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lass -liconv -framework ApplicationServices -framework CoreFoundation -lunibreak -lharfbuzz -lm -framework ApplicationServices -lfribidi -lfreetype -Wl,-weak-lhvf -lbz2 -framework Metal -framework VideoToolbox -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lzmq -lc++ -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lzimg -lc++ -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lfontconfig -lm -lz -liconv -lfreetype -Wl,-weak-lhvf -lbz2 -lexpat -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lfreetype -Wl,-weak-lhvf -lbz2 -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lMoltenVK -framework CoreFoundation -framework CoreMedia -framework CoreVideo -framework CoreServices
+Libs.private:
+Cflags: -I${includedir}

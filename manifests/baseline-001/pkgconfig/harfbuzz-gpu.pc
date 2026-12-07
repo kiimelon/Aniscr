@@ -1,0 +1,10 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+includedir=${prefix}/include
+libdir=${prefix}/lib
+
+Name: harfbuzz-gpu
+Description: HarfBuzz GPU rasterization library
+Version: 15.2.0
+Requires: freetype2 >=  20.0.14, harfbuzz =  15.2.0
+Libs: -L${libdir} -lharfbuzz-gpu -lm -lharfbuzz -framework ApplicationServices
+Cflags: -I${includedir}/harfbuzz

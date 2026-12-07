@@ -1,0 +1,11 @@
+prefix=/Users/keelon/Projects/Aniscr/dependencies/output
+exec_prefix=bin
+libdir=/Users/keelon/Projects/Aniscr/dependencies/output/lib
+includedir=/Users/keelon/Projects/Aniscr/dependencies/output/include
+
+Name: libvvenc
+Description: Fraunhofer Versatile Video Encoder (VVenC)
+Version: 1.14.0
+Libs: -L${libdir} -lvvenc
+Libs.private: -lc++
+Cflags: -I${includedir}

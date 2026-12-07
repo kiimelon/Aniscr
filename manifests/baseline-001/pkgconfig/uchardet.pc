@@ -1,0 +1,10 @@
+libdir=/Users/keelon/Projects/Aniscr/dependencies/output/lib
+includedir=/Users/keelon/Projects/Aniscr/dependencies/output/include
+
+Name: uchardet
+Description: An encoding detector library ported from Mozilla
+Version: 0.0.8
+Requires:
+Libs: -L${libdir} -luchardet
+Libs.private: -lc++
+Cflags: -I${includedir}/uchardet

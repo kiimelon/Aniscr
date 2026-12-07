@@ -1,0 +1,14 @@
+prefix=/Users/keelon/Projects/Aniscr/ffmpeg-arm-silicon-9.1/output
+exec_prefix=${prefix}
+libdir=/Users/keelon/Projects/Aniscr/ffmpeg-arm-silicon-9.1/output/lib
+includedir=/Users/keelon/Projects/Aniscr/ffmpeg-arm-silicon-9.1/output/include
+
+Name: libavutil
+Description: FFmpeg utility library
+Version: 61.19.100
+Requires:
+Requires.private:
+Conflicts:
+Libs: -L${libdir}  -lavutil -lm -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lz -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lssl -lcrypto -L/Users/keelon/Projects/Aniscr/dependencies/output/lib -lMoltenVK -framework VideoToolbox -pthread -framework CoreFoundation -framework CoreMedia -framework CoreVideo -framework CoreServices
+Libs.private:
+Cflags: -I${includedir}
