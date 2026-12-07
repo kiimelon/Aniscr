@@ -159,3 +159,35 @@ optimization were introduced.
 - 29 global verification groups passed.
 - 101 native ARM64 static archives audited.
 - Global regression duration: 33 seconds.
+
+## Batch 07
+
+### Added
+
+- Brotli 1.2.1 (built early during Batch 04)
+- LZ4 1.11.1
+- Zstandard 1.6.0
+- zlib 1.3.2
+- bzip2 1.0.8
+- Snappy 1.3.1
+- libarchive 3.8.11
+- libudfread 1.2.0
+- libbluray 1.5.2
+
+### Fixed
+
+- macOS Bash empty-array compatibility.
+- libbluray DiskArbitration framework linkage.
+- libarchive static pkg-config metadata.
+- Deployment manifest LF line endings.
+- Root build and verification integration.
+
+### Verification
+
+- Batch 07 functional tests: 9, PASS.
+- Global verification groups: 30, PASS.
+- Global verification duration: 33 seconds.
+- Total static archives: 109.
+- Substantive archives: 105.
+- Compatibility stubs: 4.
+- Total archive size: 178.99 MiB.

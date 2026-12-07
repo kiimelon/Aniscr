@@ -333,3 +333,62 @@ remain release requirements.
 No dedicated performance optimization has been performed.
 Establish the unified baseline after all planned dependencies
 and final FFmpeg/libmpv integration are complete.
+
+## Batch 07 Deferred Integration Issues
+
+### Compression Integration
+
+Existing libraries may have been configured against the
+macOS system zlib and bzip2 before their independent
+static versions were constructed.
+
+Final integration must explicitly select the intended
+compression libraries and check for duplicate symbols
+and mixed linkage.
+
+### libarchive
+
+TAR read/write round-trips with gzip, bzip2, LZ4 and
+Zstandard passed.
+
+XZ/liblzma and additional optional compression backends
+require dependency coverage review.
+
+OpenSSL and XML backend feature coverage requires
+further verification.
+
+### Optical Media
+
+libudfread and libbluray initialization, invalid-input
+rejection and resource cleanup passed.
+
+Real UDF image reading, Blu-ray playlist parsing and
+media reading remain unverified.
+
+BD-J JAR construction is disabled.
+
+Encrypted optical media support is outside the current
+verified feature scope.
+
+### Compiler Warnings
+
+- libbluray calls through function pointers without
+  prototypes in optional disc protection interfaces.
+- libbluray deprecated readdir_r usage.
+- libbluray character array initializer warning.
+- Duplicate system linker arguments.
+
+These warnings are recorded, not globally suppressed.
+
+### Release Requirements
+
+- Complete dependency coverage review.
+- Unified macOS deployment target.
+- Clean-room reconstruction.
+- Final FFmpeg and libmpv integration.
+- Runtime resource relocation.
+- Source provenance and licensing review.
+- Functional playback verification.
+- Unified performance baseline.
+
+No dedicated performance optimization has been performed.

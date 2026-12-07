@@ -16,12 +16,15 @@ libSPIRV-Tools.a	dependencies/output/lib/libSPIRV-Tools.a	12.0
 libSPIRV.a	dependencies/output/lib/libSPIRV.a	12.0
 libSvtAv1Enc.a	dependencies/output/lib/libSvtAv1Enc.a	12.0
 libaom.a	dependencies/output/lib/libaom.a	12.0
+libarchive.a	dependencies/output/lib/libarchive.a	27.2
 libaribcaption.a	dependencies/output/lib/libaribcaption.a	27.2
 libass.a	dependencies/output/lib/libass.a	27.0
+libbluray.a	dependencies/output/lib/libbluray.a	27.2
 libbrotlicommon.a	dependencies/output/lib/libbrotlicommon.a	12.0
 libbrotlidec.a	dependencies/output/lib/libbrotlidec.a	12.0
 libbrotlienc.a	dependencies/output/lib/libbrotlienc.a	12.0
 libbs2b.a	dependencies/output/lib/libbs2b.a	12.0
+libbz2.a	dependencies/output/lib/libbz2.a	27.2
 libcrypto.a	dependencies/output/lib/libcrypto.a	27.2
 libdav1d.a	dependencies/output/lib/libdav1d.a	27.0
 libdovi.a	dependencies/output/lib/libdovi.a	11.0
@@ -44,6 +47,7 @@ libjxl_cms.a	dependencies/output/lib/libjxl_cms.a	12.0
 libjxl_threads.a	dependencies/output/lib/libjxl_threads.a	12.0
 liblcms2.a	dependencies/output/lib/liblcms2.a	27.0
 libluajit-5.1.a	dependencies/output/lib/libluajit-5.1.a	27.2
+liblz4.a	dependencies/output/lib/liblz4.a	27.2
 libmp3lame.a	dependencies/output/lib/libmp3lame.a	12.0
 libmujs.a	dependencies/output/lib/libmujs.a	27.2
 libogg.a	dependencies/output/lib/libogg.a	27.0
@@ -54,6 +58,7 @@ libplacebo.a	dependencies/output/lib/libplacebo.a	27.0
 libpng16.a	dependencies/output/lib/libpng16.a	12.0
 librubberband.a	dependencies/output/lib/librubberband.a	12.0
 libsharpyuv.a	dependencies/output/lib/libsharpyuv.a	12.0
+libsnappy.a	dependencies/output/lib/libsnappy.a	27.2
 libsoxr-lsr.a	dependencies/output/lib/libsoxr-lsr.a	12.0
 libsoxr.a	dependencies/output/lib/libsoxr.a	12.0
 libspeex.a	dependencies/output/lib/libspeex.a	12.0
@@ -75,6 +80,7 @@ libtiffxx.a	dependencies/output/lib/libtiffxx.a	12.0
 libturbojpeg.a	dependencies/output/lib/libturbojpeg.a	12.0
 libtwolame.a	dependencies/output/lib/libtwolame.a	12.0
 libuchardet.a	dependencies/output/lib/libuchardet.a	27.2
+libudfread.a	dependencies/output/lib/libudfread.a	27.2
 libunibreak.a	dependencies/output/lib/libunibreak.a	27.0
 libvorbis.a	dependencies/output/lib/libvorbis.a	12.0
 libvorbisenc.a	dependencies/output/lib/libvorbisenc.a	12.0
@@ -91,8 +97,10 @@ libx265.a	dependencies/output/lib/libx265.a	12.0,27.0
 libxml2.a	dependencies/output/lib/libxml2.a	27.2
 libxxhash.a	dependencies/output/lib/libxxhash.a	27.0
 libyuv.a	dependencies/output/lib/libyuv.a	12.0
+libz.a	dependencies/output/lib/libz.a	27.2
 libzimg.a	dependencies/output/lib/libzimg.a	12.0
 libzmq.a	dependencies/output/lib/libzmq.a	27.2
+libzstd.a	dependencies/output/lib/libzstd.a	27.2
 libavcodec.a	ffmpeg-arm-silicon-9.1/output/lib/libavcodec.a	27.0
 libavfilter.a	ffmpeg-arm-silicon-9.1/output/lib/libavfilter.a	27.0
 libavformat.a	ffmpeg-arm-silicon-9.1/output/lib/libavformat.a	27.0
