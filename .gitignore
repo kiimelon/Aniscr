@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Third-party sources
+**/source/
+
+# Build artifacts
+**/build/
+**/local/
+**/output/
+**/logs/
+/release/
+
+# Xcode
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Temporary files
+*.tmp
+*.log
