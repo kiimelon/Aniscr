@@ -174,6 +174,14 @@ mkdir -p "$ROOT/logs"
     run_step "Build and verify Batch 06-B" \
         "$DEPS/run-06-b.sh"
 
+    echo "===== BATCH 07: COMPRESSION AND ARCHIVES ====="
+
+    run_step "Build and verify Batch 07-A" \
+        "$DEPS/run-07-a.sh"
+
+    run_step "Build and verify Batch 07-B" \
+        "$DEPS/run-07-b.sh"
+
     unset ANISCR_DEFER_GLOBAL_AUDIT
 
     run_step "Global verification" \

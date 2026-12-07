@@ -88,6 +88,14 @@ batch	component	library	path	bytes	architecture	type	sha256
 07	dependencies	libbrotlicommon.a	dependencies/output/lib/libbrotlicommon.a	133256	arm64	LIB	f2d929f381c8c1c9485931a32c10d58f6288e46eb8ff6e31a3771b7b53fb0a0f
 07	dependencies	libbrotlidec.a	dependencies/output/lib/libbrotlidec.a	50744	arm64	LIB	af953b6ec468710cfbc19e37294af7447deb60e4ff9eef5e33e7ee7f2c7ed0da
 07	dependencies	libbrotlienc.a	dependencies/output/lib/libbrotlienc.a	748584	arm64	LIB	182862a159e9aa5fafc71a4bc135afeff7ed18f567d20e65db2a51c48a364add
+07	dependencies	liblz4.a	dependencies/output/lib/liblz4.a	195032	arm64	LIB	050a4d3ba8bd8d2b5fdfdd11fa4d636c868e230193d58ecc062d378a23b94fca
+07	dependencies	libzstd.a	dependencies/output/lib/libzstd.a	924840	arm64	LIB	ec50a94bcaf4d957cf006040984063eaa06d88bfa740b51d705df23a6728ea10
+07	dependencies	libz.a	dependencies/output/lib/libz.a	103120	arm64	LIB	e04490f61f03ddb74e5fe2327f52c26bfd011c859c22dcf97fef4cab5515a68e
+07	dependencies	libbz2.a	dependencies/output/lib/libbz2.a	84704	arm64	LIB	14d5ade6b61648df7870afe38e9cb01fae2fbb1f19d35a686e451dac105600f0
+07	dependencies	libsnappy.a	dependencies/output/lib/libsnappy.a	43776	arm64	LIB	442a213aaa81aed42168c5f9af26391753a5781368a0547ef35d28b00fff0d31
+07	dependencies	libarchive.a	dependencies/output/lib/libarchive.a	1243920	arm64	LIB	47f5dfd977f1cd126fbbed26af7bed513b0eb9892d13ead6cc27b34d5c5efa28
+07	dependencies	libudfread.a	dependencies/output/lib/libudfread.a	41176	arm64	LIB	1c111f8f87aa2fa8f02f4d0dd96c122085bb2dcf5ec1030a6594e623573fcd98
+07	dependencies	libbluray.a	dependencies/output/lib/libbluray.a	634504	arm64	LIB	aa4c4877a7f84b237fce812458e530b92ad4b019d5660605ff7b5ba794c03af5
 06	dependencies	libaribcaption.a	dependencies/output/lib/libaribcaption.a	398368	arm64	LIB	2755ebd4634fddf90e63290a5d5195c888e7831292a485d763077a6ad360aa4e
 06	dependencies	libuchardet.a	dependencies/output/lib/libuchardet.a	279776	arm64	LIB	086b0a07808fa88e8b8d16d1414efa44e60b17e785e9ec6c13d0fb073a01a8a6
 06	dependencies	libcrypto.a	dependencies/output/lib/libcrypto.a	10685536	arm64	LIB	2c8044f9a6b4937de5084388a576b6c548c9ffa2411822afca6b818acaa09795

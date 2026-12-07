@@ -131,6 +131,11 @@ run_verify() {
     run_verify Batch-06 \
         dependencies/scripts/verify-06.sh
 
+    echo "===== BATCH 07: COMPRESSION AND ARCHIVES ====="
+
+    run_verify Batch-07 \
+        dependencies/scripts/verify-07.sh
+
     echo "===== STATIC LIBRARY AUDIT ====="
 
     bash "$ROOT/scripts/audit-static-libraries.sh"
