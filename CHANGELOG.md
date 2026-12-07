@@ -123,3 +123,39 @@ optimization were introduced.
 - 21 new functional regression tests.
 - 28 global verification groups.
 - Global verification: PASS.
+
+## Batch 06
+
+### Added
+
+- Fontconfig 2.18.4
+- libaribcaption 1.1.2
+- uchardet 0.0.8
+- OpenSSL 4.1.1
+- libssh 0.12.2
+- libxml2 2.15.4
+- ZeroMQ 4.3.5
+- LuaJIT v2.1, commit b82d612fe6d4
+- MuJS 1.3.11
+- SDL2 2.32.10
+
+### Fixed
+
+- Fontconfig official source download URL.
+- Fontconfig Apple HVF transitive linkage.
+- Fontconfig runtime configuration resources.
+- Fontconfig writable cache configuration.
+- SDK Expat pkg-config metadata.
+- libssh duplicate static archive build rules.
+- libssh OpenSSL and zlib transitive dependencies.
+- uchardet and ZeroMQ Apple libc++ metadata.
+- LuaJIT functional test return-value handling.
+- MuJS pkg-config version generation.
+- Root build and verification pipeline integration.
+
+### Verification
+
+- 10 new functional tests passed.
+- 29 global verification groups passed.
+- 101 native ARM64 static archives audited.
+- Global regression duration: 33 seconds.

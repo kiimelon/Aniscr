@@ -158,3 +158,20 @@ The checkpoint has passed host functional verification.
 Unified deployment compatibility, clean-room rebuilding,
 final FFmpeg/libmpv integration and performance benchmarking
 remain pending.
+
+## Batch 06 Checkpoint
+
+- Native ARM64 static archives: 101
+- Substantive archives: 97
+- Compatibility stubs: 4
+- Total archive size: 175.87 MiB
+- Batch 06: 10 source projects, 12 archives
+- Independent Batch 06 functional tests: 10
+- Global verification groups: 29
+- Global verification duration: 33 seconds
+- Archive registry consistency: PASS
+- Third-party dynamic library artifacts: none
+
+Batch 06 is complete at the host functional verification
+level. Final FFmpeg/libmpv integration, deployment target
+unification and performance benchmarking remain pending.

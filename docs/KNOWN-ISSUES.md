@@ -280,3 +280,56 @@ reviewed before binary distribution.
 No dedicated performance optimization has been completed.
 Establish the unified performance baseline after all planned
 dependencies and final FFmpeg/libmpv integration.
+
+## Batch 06 Deferred Integration Issues
+
+### Deployment Compatibility
+
+Batch 06 uses macOS 27.2 as its build target.
+Earlier archives contain mixed deployment targets.
+The final minimum supported macOS version remains undecided.
+
+Apple HVF availability must be reviewed before distribution.
+
+### Functional Coverage
+
+- libaribcaption: decoder and renderer initialization passed;
+  actual broadcast caption decoding and rendering pending.
+- OpenSSL: SHA-256, random generation and TLS context tests
+  passed; complete TLS handshake testing pending.
+- libssh: session lifecycle and Ed25519 generation passed;
+  SSH authentication and SFTP transfer testing pending.
+- LuaJIT: script execution and engine status passed;
+  JIT trace generation and signed application execution
+  require additional verification.
+- SDL2: surface operations and event queue passed;
+  actual Metal, window and audio-device tests pending.
+
+### Warnings
+
+- libssh deprecated ssh_pki_generate API.
+- x265 non-trivial memory operation warnings.
+- x265 empty assembly objects.
+- Duplicate system linker arguments.
+- MoltenVK unsandboxed build script phases.
+- Obsolete linker and compiler options.
+
+Warnings remain visible and have not been globally suppressed.
+
+### Runtime Resources
+
+Fontconfig configuration and cache initialization passed
+on the development host. Bundle relocation and runtime
+resource packaging remain pending.
+
+### Reproducibility and Licensing
+
+Complete clean-room rebuilding, independent source
+authentication and static-linking license compliance
+remain release requirements.
+
+### Performance
+
+No dedicated performance optimization has been performed.
+Establish the unified baseline after all planned dependencies
+and final FFmpeg/libmpv integration are complete.
