@@ -1,0 +1,103 @@
+// Static inputs and system frameworks from the frozen mpv link command.
+// All third-party libraries use explicit archive paths.
+ENGINE_ROOT = $(SRCROOT)/..
+HEADER_SEARCH_PATHS = "$(ENGINE_ROOT)/libmpv-arm-silicon-0.42/output/include"
+OTHER_LDFLAGS = $(inherited) \
+    "$(ENGINE_ROOT)/libmpv-arm-silicon-0.42/output/lib/libmpv.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libass.a" \
+    -framework ApplicationServices \
+    -framework CoreFoundation \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libunibreak.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libharfbuzz.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libfribidi.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libfreetype.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libbz2.a" \
+    "$(ENGINE_ROOT)/ffmpeg-arm-silicon-9.1/output/lib/libavcodec.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libvpx.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libwebpmux.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/liblzma.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libaribcaption.a" \
+    -framework CoreGraphics \
+    -framework CoreText \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libdav1d.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libsnappy.a" \
+    -framework AudioToolbox \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libaom.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libjxl.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libhwy.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libbrotlienc.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libbrotlidec.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libbrotlicommon.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libjxl_cms.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/liblcms2.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libjxl_threads.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libmp3lame.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libopenjp2.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libopus.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libspeex.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libSvtAv1Enc.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libtheoraenc.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libtheoradec.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libtwolame.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libvorbisenc.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libvorbis.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libogg.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libvvenc.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libwebp.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libsharpyuv.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libx264.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libx265.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libopenh264.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libz.a" \
+    -framework VideoToolbox \
+    -framework CoreMedia \
+    -framework CoreVideo \
+    -framework CoreServices \
+    "$(ENGINE_ROOT)/ffmpeg-arm-silicon-9.1/output/lib/libswresample.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libsoxr.a" \
+    "$(ENGINE_ROOT)/ffmpeg-arm-silicon-9.1/output/lib/libavutil.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libssl.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libcrypto.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libMoltenVK.a" \
+    "$(ENGINE_ROOT)/ffmpeg-arm-silicon-9.1/output/lib/libavfilter.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libbs2b.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/librubberband.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libplacebo.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libglslang.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libglslang-default-resource-limits.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libSPIRV-Tools-opt.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libSPIRV-Tools.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libxxhash.a" \
+    -framework OpenGL \
+    -framework Metal \
+    -framework Foundation \
+    -framework QuartzCore \
+    -framework IOKit \
+    -framework IOSurface \
+    -framework AppKit \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libdovi.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libzmq.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libzimg.a" \
+    "$(ENGINE_ROOT)/ffmpeg-arm-silicon-9.1/output/lib/libswscale.a" \
+    "$(ENGINE_ROOT)/ffmpeg-arm-silicon-9.1/output/lib/libavformat.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libbluray.a" \
+    -framework DiskArbitration \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libfontconfig.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libudfread.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libxml2.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libssh.a" \
+    -framework Cocoa \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libmujs.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libarchive.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/liblz4.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libzstd.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libluajit-5.1.a" \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libuchardet.a" \
+    -framework CoreAudio \
+    -framework AudioUnit \
+    "$(ENGINE_ROOT)/dependencies/output/lib/libjpeg.a" \
+    -lc++ \
+    -liconv \
+    -lobjc \
+    -lexpat \
+    -Wl,-weak-lhvf

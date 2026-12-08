@@ -1,0 +1,77 @@
+import AppKit
+
+/// Adds controls to the AppKit window owned by the frozen macvk VO.
+/// The VO continues to own its delegate, video view, surface, and swapchain.
+@MainActor
+final class VideoPresentation: NSObject {
+    private weak var window: NSWindow?
+    private let overlay: PlayerOverlay
+    private let close: () -> Void
+    private let statusChanged: (Int?, Bool) -> Void
+    private var hasAttached = false
+
+    init(overlay: PlayerOverlay, close: @escaping () -> Void, statusChanged: @escaping (Int?, Bool) -> Void) {
+        self.overlay = overlay
+        self.close = close
+        self.statusChanged = statusChanged
+    }
+
+    var activeWindow: NSWindow? { window }
+
+    func attach(windowID: Int64?) {
+        if let window, identity(of: window) == windowID { return }
+        detach()
+        guard let windowID,
+              // The frozen VO exposes the object address as window-id. Match
+              // it against live windows; never dereference the returned number.
+              let window = NSApp.windows.first(where: { identity(of: $0) == windowID }),
+              let content = window.contentView else { return }
+
+        self.window = window
+        window.contentMinSize = NSSize(width: 480, height: 280)
+        if !hasAttached {
+            hasAttached = true
+            let maximum = (window.screen?.visibleFrame.width ?? 960) * 0.86
+            let width = max(480, min(960, maximum))
+            window.setContentSize(NSSize(width: width, height: width * 9 / 16))
+            window.center()
+        }
+        overlay.frame = content.bounds
+        overlay.autoresizingMask = [.width, .height]
+        content.addSubview(overlay, positioned: .above, relativeTo: nil)
+
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(windowChanged), name: NSWindow.didEnterFullScreenNotification, object: window)
+        center.addObserver(self, selector: #selector(windowChanged), name: NSWindow.didExitFullScreenNotification, object: window)
+        center.addObserver(self, selector: #selector(windowClosed), name: NSWindow.willCloseNotification, object: window)
+        windowChanged()
+    }
+
+    func toggleFullscreen() {
+        window?.toggleFullScreen(nil)
+    }
+
+    func detach() {
+        NotificationCenter.default.removeObserver(self)
+        overlay.removeFromSuperview()
+        window = nil
+    }
+
+    @objc private func closeWindow() { close() }
+
+    @objc private func windowChanged() {
+        // AppKit can recreate the system buttons when the window's style changes.
+        window?.standardWindowButton(.closeButton)?.target = self
+        window?.standardWindowButton(.closeButton)?.action = #selector(closeWindow)
+        statusChanged(window?.windowNumber, window?.styleMask.contains(.fullScreen) ?? false)
+    }
+
+    @objc private func windowClosed() {
+        detach()
+        statusChanged(nil, false)
+    }
+
+    private func identity(of window: NSWindow) -> Int64 {
+        Int64(Int(bitPattern: Unmanaged.passUnretained(window).toOpaque()))
+    }
+}

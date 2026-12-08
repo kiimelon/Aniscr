@@ -1,0 +1,214 @@
+import AppKit
+import UniformTypeIdentifiers
+
+@MainActor
+final class PlayerController: NSObject, NSMenuItemValidation {
+    private let overlay = PlayerOverlay()
+    private var state = PlaybackState()
+    private var keyMonitor: Any?
+    private var openPanel: NSOpenPanel?
+    private var activeDialog: NSSavePanel?
+    private var terminating = false
+    private lazy var engine = MediaEngine { [weak self] in self?.receive($0) }
+    private lazy var presentation = VideoPresentation(
+        overlay: overlay,
+        close: { NSApp.terminate(nil) },
+        statusChanged: { [weak self] windowNumber, fullscreen in
+            self?.overlay.setFullscreen(fullscreen)
+            self?.engine.setBenchmarkPresentation(windowNumber: windowNumber, fullscreen: fullscreen)
+        }
+    )
+
+    func start(socket: String?, file: URL?) {
+        installMenu()
+        bind(overlay.openButton, to: #selector(openFile))
+        bind(overlay.playButton, to: #selector(togglePause))
+        bind(overlay.stopButton, to: #selector(stop))
+        bind(overlay.seekSlider, to: #selector(seek(_:)))
+        bind(overlay.volumeSlider, to: #selector(setVolume(_:)))
+        bind(overlay.muteButton, to: #selector(toggleMute))
+        bind(overlay.fullscreenButton, to: #selector(toggleFullscreen))
+
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, !self.state.idle, event.window === self.presentation.activeWindow,
+                  event.window?.attachedSheet == nil, event.keyCode == 49,
+                  event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty else { return event }
+            if event.window?.firstResponder is NSControl { return event }
+            if !event.isARepeat { self.togglePause() }
+            return nil
+        }
+        engine.start(benchmarkSocket: socket, initialFile: file)
+    }
+
+    func open(_ url: URL) {
+        guard url.isFileURL, !terminating else { return }
+        overlay.showError(nil)
+        engine.open(url)
+    }
+
+    func reopen() {
+        presentation.activeWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func shutdown(finished: @escaping @MainActor @Sendable () -> Void) {
+        terminating = true
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
+        openPanel?.cancel(nil)
+        activeDialog?.cancel(nil)
+        presentation.detach()
+        engine.shutdown(finished: finished)
+    }
+
+    private func receive(_ event: EngineEvent) {
+        guard !terminating else { return }
+        switch event {
+        case .state(let state):
+            self.state = state
+            presentation.attach(windowID: state.windowID)
+            overlay.update(state)
+            if !state.forceWindow && state.windowID == nil {
+                showFatal("The Vulkan playback window could not be opened.")
+            }
+        case .loadStarted:
+            overlay.showError(nil)
+        case .droppedFile(let url):
+            open(url)
+        case .error(let message):
+            overlay.showError(message)
+        case .fatal(let message):
+            showFatal(message)
+        case .shutdown:
+            NSApp.terminate(nil)
+        }
+    }
+
+    private func showFatal(_ message: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = "Aniscr Could Not Start"
+        alert.informativeText = message
+        alert.runModal()
+        NSApp.terminate(nil)
+    }
+
+    private func bind(_ control: NSControl, to action: Selector) {
+        control.target = self
+        control.action = action
+    }
+
+    @objc private func openFile() {
+        guard let window = presentation.activeWindow, window.attachedSheet == nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Open"
+        openPanel = panel
+        panel.beginSheetModal(for: window) { [weak self] response in
+            self?.openPanel = nil
+            if response == .OK, let url = panel.url { self?.open(url) }
+        }
+    }
+
+    @objc private func togglePause() {
+        guard !state.idle else { return }
+        engine.command(["cycle", "pause"])
+    }
+
+    @objc private func stop() {
+        engine.command(["stop"])
+    }
+
+    @objc private func seek(_ slider: NSSlider) {
+        guard !state.idle, state.seekable, let duration = state.duration else { return }
+        engine.command(["seek", String(max(0, min(duration, slider.doubleValue))), "absolute+exact"])
+    }
+
+    @objc private func setVolume(_ slider: NSSlider) {
+        engine.command(["set", "volume", String(slider.doubleValue)])
+    }
+
+    @objc private func toggleMute() {
+        engine.command(["cycle", "mute"])
+    }
+
+    @objc private func toggleFullscreen() {
+        presentation.toggleFullscreen()
+    }
+
+    @objc private func closeWindow() {
+        NSApp.terminate(nil)
+    }
+
+    @objc private func exportTelemetry() {
+        guard let window = presentation.activeWindow, window.attachedSheet == nil else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "Aniscr Playback.json"
+        activeDialog = panel
+        panel.beginSheetModal(for: window) { [weak self] response in
+            self?.activeDialog = nil
+            if response == .OK, let url = panel.url { self?.engine.exportTelemetry(to: url) }
+        }
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        switch item.action {
+        case #selector(togglePause):
+            item.title = state.paused || state.idle ? "Play" : "Pause"
+            return !state.idle
+        case #selector(stop):
+            return !state.idle
+        case #selector(toggleMute):
+            item.title = state.muted ? "Unmute" : "Mute"
+            return presentation.activeWindow != nil
+        case #selector(toggleFullscreen):
+            item.title = presentation.activeWindow?.styleMask.contains(.fullScreen) == true
+                ? "Exit Full Screen" : "Enter Full Screen"
+            return presentation.activeWindow != nil
+        default:
+            return presentation.activeWindow != nil
+        }
+    }
+
+    private func installMenu() {
+        let menu = NSMenu()
+        NSApp.mainMenu = menu
+
+        func section(_ title: String) -> NSMenu {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let submenu = NSMenu(title: title)
+            menu.addItem(item)
+            item.submenu = submenu
+            return submenu
+        }
+        func add(_ menu: NSMenu, _ title: String, _ action: Selector, _ key: String = "",
+                 modifiers: NSEvent.ModifierFlags = .command, target: AnyObject? = nil) {
+            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+            item.keyEquivalentModifierMask = modifiers
+            item.target = target ?? self
+        }
+
+        let app = section("Aniscr")
+        add(app, "About Aniscr", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), target: NSApp)
+        app.addItem(.separator())
+        add(app, "Hide Aniscr", #selector(NSApplication.hide(_:)), "h", target: NSApp)
+        app.addItem(.separator())
+        add(app, "Quit Aniscr", #selector(NSApplication.terminate(_:)), "q", target: NSApp)
+
+        let file = section("File")
+        add(file, "Open File…", #selector(openFile), "o")
+        add(file, "Export Playback Telemetry…", #selector(exportTelemetry))
+        file.addItem(.separator())
+        add(file, "Close Window", #selector(closeWindow), "w")
+
+        let playback = section("Playback")
+        add(playback, "Play", #selector(togglePause), "p")
+        add(playback, "Stop", #selector(stop), ".")
+        add(playback, "Mute", #selector(toggleMute), "m", modifiers: [.command, .shift])
+
+        let view = section("View")
+        add(view, "Enter Full Screen", #selector(toggleFullscreen), "f", modifiers: [.command, .control])
+    }
+}

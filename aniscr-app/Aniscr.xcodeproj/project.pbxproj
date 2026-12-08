@@ -1,0 +1,182 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+
+/* Begin PBXBuildFile section */
+        A760D8130000000000000065 /* MediaEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A760D8130000000000000064 /* MediaEngine.swift */; };
+        A760D8130000000000000067 /* PlayerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A760D8130000000000000066 /* PlayerController.swift */; };
+        A760D8130000000000000069 /* PlayerOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A760D8130000000000000068 /* PlayerOverlay.swift */; };
+        A760D813000000000000006B /* Telemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A760D813000000000000006A /* Telemetry.swift */; };
+        A760D813000000000000006D /* VideoPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A760D813000000000000006C /* VideoPresentation.swift */; };
+        A760D813000000000000006F /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A760D813000000000000006E /* main.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+        A760D8130000000000000006 /* Aniscr.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Aniscr.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        A760D8130000000000000007 /* Aniscr.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Aniscr.xcconfig; sourceTree = "<group>"; };
+        A760D8130000000000000010 /* FrozenEngine.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = FrozenEngine.xcconfig; sourceTree = "<group>"; };
+        A760D8130000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+        A760D8130000000000000012 /* Aniscr-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Aniscr-Bridging-Header.h"; sourceTree = "<group>"; };
+        A760D8130000000000000064 /* MediaEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaEngine.swift; sourceTree = "<group>"; };
+        A760D8130000000000000066 /* PlayerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerController.swift; sourceTree = "<group>"; };
+        A760D8130000000000000068 /* PlayerOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerOverlay.swift; sourceTree = "<group>"; };
+        A760D813000000000000006A /* Telemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Telemetry.swift; sourceTree = "<group>"; };
+        A760D813000000000000006C /* VideoPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoPresentation.swift; sourceTree = "<group>"; };
+        A760D813000000000000006E /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+        A760D8130000000000000009 /* Frameworks */ = {
+            isa = PBXFrameworksBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+        A760D8130000000000000002 = {
+            isa = PBXGroup;
+            children = (
+                A760D8130000000000000003 /* Sources */,
+                A760D813000000000000000F /* Config */,
+                A760D8130000000000000004 /* Products */,
+            );
+            sourceTree = "<group>";
+        };
+        A760D8130000000000000003 /* Sources */ = {
+            isa = PBXGroup;
+            children = (
+                A760D8130000000000000064 /* MediaEngine.swift */,
+                A760D8130000000000000066 /* PlayerController.swift */,
+                A760D8130000000000000068 /* PlayerOverlay.swift */,
+                A760D813000000000000006A /* Telemetry.swift */,
+                A760D813000000000000006C /* VideoPresentation.swift */,
+                A760D813000000000000006E /* main.swift */,
+            );
+            path = Sources;
+            sourceTree = "<group>";
+        };
+        A760D813000000000000000F /* Config */ = {
+            isa = PBXGroup;
+            children = (
+                A760D8130000000000000007 /* Aniscr.xcconfig */,
+                A760D8130000000000000010 /* FrozenEngine.xcconfig */,
+                A760D8130000000000000011 /* Info.plist */,
+                A760D8130000000000000012 /* Aniscr-Bridging-Header.h */,
+            );
+            path = Config;
+            sourceTree = "<group>";
+        };
+        A760D8130000000000000004 /* Products */ = {
+            isa = PBXGroup;
+            children = (A760D8130000000000000006 /* Aniscr.app */,);
+            name = Products;
+            sourceTree = "<group>";
+        };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+        A760D8130000000000000005 /* Aniscr */ = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = A760D813000000000000000B /* Build configuration list for PBXNativeTarget "Aniscr" */;
+            buildPhases = (A760D8130000000000000008 /* Sources */, A760D8130000000000000009 /* Frameworks */,);
+            buildRules = ();
+            dependencies = ();
+            name = Aniscr;
+            productName = Aniscr;
+            productReference = A760D8130000000000000006 /* Aniscr.app */;
+            productType = "com.apple.product-type.application";
+        };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+        A760D8130000000000000001 /* Project object */ = {
+            isa = PBXProject;
+            attributes = {
+                LastSwiftUpdateCheck = 2710;
+                LastUpgradeCheck = 2710;
+            };
+            buildConfigurationList = A760D813000000000000000A /* Build configuration list for PBXProject "Aniscr" */;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            hasScannedForEncodings = 0;
+            knownRegions = (en, Base,);
+            mainGroup = A760D8130000000000000002;
+            productRefGroup = A760D8130000000000000004 /* Products */;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (A760D8130000000000000005 /* Aniscr */,);
+        };
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+        A760D8130000000000000008 /* Sources */ = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+                A760D8130000000000000065 /* MediaEngine.swift in Sources */,
+                A760D8130000000000000067 /* PlayerController.swift in Sources */,
+                A760D8130000000000000069 /* PlayerOverlay.swift in Sources */,
+                A760D813000000000000006B /* Telemetry.swift in Sources */,
+                A760D813000000000000006D /* VideoPresentation.swift in Sources */,
+                A760D813000000000000006F /* main.swift in Sources */,
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+        A760D813000000000000000C /* Debug */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                DEBUG_INFORMATION_FORMAT = dwarf;
+                ENABLE_TESTABILITY = YES;
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+            };
+            name = Debug;
+        };
+        A760D813000000000000000D /* Release */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+                SWIFT_COMPILATION_MODE = wholemodule;
+                SWIFT_OPTIMIZATION_LEVEL = "-O";
+            };
+            name = Release;
+        };
+        A760D8130000000000000013 /* Debug */ = {
+            isa = XCBuildConfiguration;
+            baseConfigurationReference = A760D8130000000000000007 /* Aniscr.xcconfig */;
+            buildSettings = {};
+            name = Debug;
+        };
+        A760D8130000000000000014 /* Release */ = {
+            isa = XCBuildConfiguration;
+            baseConfigurationReference = A760D8130000000000000007 /* Aniscr.xcconfig */;
+            buildSettings = {};
+            name = Release;
+        };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+        A760D813000000000000000A /* Build configuration list for PBXProject "Aniscr" */ = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A760D813000000000000000C /* Debug */, A760D813000000000000000D /* Release */,);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        A760D813000000000000000B /* Build configuration list for PBXNativeTarget "Aniscr" */ = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A760D8130000000000000013 /* Debug */, A760D8130000000000000014 /* Release */,);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+/* End XCConfigurationList section */
+    };
+    rootObject = A760D8130000000000000001 /* Project object */;
+}

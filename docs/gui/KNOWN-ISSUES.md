@@ -1,0 +1,10 @@
+# Known issues
+
+- Aniscr uses the macvk-owned window and its existing AppKit title bar. The traffic lights can hide when the pointer leaves the window. Keep the pointer over the video to reveal them or use Command-W to close the player. The transport overlay remains visible and covers the lower edge of the picture.
+- The window lookup relies on the frozen macvk implementation of `window-id`. Revalidate that contract, the AppKit hierarchy, resize, fullscreen and teardown before upgrading mpv. The public Render API has no Vulkan or Metal backend in the frozen release.
+- Exact on-screen presentation FPS and end-to-end display latency are unavailable in the current telemetry. GPU pass timing is conditional on valid samples. Audio device selection, speaker routing, color accuracy and smoothness require human playback checks.
+- The Apple Development build runs with the hardened runtime. The original signed startup encountered an invalid executable page in frozen LuaJIT while starting a built-in mpv script. Aniscr explicitly disables those built-in scripts and automatic user scripts. Command, menu and transport features use native AppKit and libmpv client APIs.
+- The frozen MoltenVK stack can emit warnings about Metal primitive restart and GPU memory accounting at teardown. These messages were seen in the unmodified runtime during validation. The successful quit runs include swapchain and Vulkan device shutdown and exit code 0. The reported memory counter alone does not establish a persistent leak after process exit.
+- The Mach-O deployment target is macOS 12.0. Runtime validation used macOS 27.2.1 on Apple M5 Max. Run device and OS compatibility checks on older supported releases separately.
+- The app targets local single-file playback. It has no library, network media manager, metadata service, advanced preferences, theme system or custom Metal renderer.
+- Distribution remains outside this work order. Third-party GPL, static-linking, codec and App Store requirements have not been cleared. The Apple Development signature is for local development and acceptance.
