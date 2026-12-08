@@ -1,0 +1,58 @@
+{
+  "M01": {
+    "path": "Aniscr-Baseline/M01-H264-1080p25-SDR.mkv",
+    "bytes": 35026205,
+    "sha256": "5fddb46d911aade23fb35107f61a242e9eee871e3e22e6386415893e2697f641",
+    "codec": "h264",
+    "hdr_source": false
+  },
+  "M04": {
+    "path": "Aniscr-Baseline/M04-HEVC-4K-10bit-SDR.mkv",
+    "bytes": 202987196,
+    "sha256": "f9a9f75add96350146b6a685dca5c0fbd2b847f08713578e2c0a803a9aeb300b",
+    "codec": "hevc",
+    "hdr_source": false
+  },
+  "M05": {
+    "path": "Aniscr-Baseline/M05-HEVC-4K-HDR10.mkv",
+    "bytes": 409685432,
+    "sha256": "0261639fb2cd72cbc262efb21f23ba777cd36b7999e4d876cbb294e43aea0642",
+    "codec": "hevc",
+    "hdr_source": true
+  },
+  "M09": {
+    "path": "Aniscr-Baseline/M09-HEVC-4K-DolbyVision.mkv",
+    "bytes": 389104702,
+    "sha256": "d6c09adf25bdcd6bd0509c17f02c2e84aeffb97c565cd7edef1f9d5872a3aa8d",
+    "codec": "hevc",
+    "hdr_source": true
+  },
+  "M12": {
+    "path": "Aniscr-Baseline/M12-HEVC-HDR-TrueHD-PGS.mkv",
+    "bytes": 460552300,
+    "sha256": "d6935ebdbe892b2ae0ee75bdaed89a35f163dd0cf6e57a1a5661642cd7ab2e12",
+    "codec": "hevc",
+    "hdr_source": true
+  },
+  "M13": {
+    "path": "Aniscr-Baseline/M13-HEVC-1080p-ASS.mkv",
+    "bytes": 84178673,
+    "sha256": "721b2f045a29a3f73a676367cb43ed02fc5f215d2c08bf8c678f0ac92c278685",
+    "codec": "hevc",
+    "hdr_source": false
+  },
+  "M03": {
+    "path": "test.mp4",
+    "bytes": 433311220,
+    "sha256": "45688bc7f4062656221567bf334dfa0eb79fe8b189799adde57041d87a1314c1",
+    "codec": "vp9",
+    "hdr_source": false
+  },
+  "M07": {
+    "path": "Youtube/LofiGirl/cozy spring.mp4",
+    "bytes": 320452191,
+    "sha256": "ea5657279121349a4de8f6a11972764d614a78d90acb121e65d7909c946fb790",
+    "codec": "av1",
+    "hdr_source": false
+  }
+}

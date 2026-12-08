@@ -1,0 +1,21 @@
+{
+  "Aniscr": {
+    "path": "build/WO-GUI-001/DerivedData/Build/Products/Release/Aniscr.app",
+    "bundle_id": "studio.remio.aniscr",
+    "version": "0.1",
+    "build": "1",
+    "engine": "mpv v0.42.0",
+    "sha256": "efa14a501c18f9a57e6e1685d630f9dc29edab59e39d4158186c75aecf433d6a",
+    "renderer": "gpu-next / Vulkan / macvk"
+  },
+  "IINA": {
+    "path": "/Applications/IINA.app",
+    "bundle_id": "com.colliderli.iina",
+    "version": "1.4.4",
+    "build": "168",
+    "engine": "mpv v0.38.0",
+    "sha256": "1a50ed8b2ec9f630d39682109751e58b33ffa0a65bf2fb51bfad3494fed756f4",
+    "libmpv_sha256": "c6b6cecfdb963122f9685f30a28160b0166976b456c632d6c763d7dbbfdac3ce",
+    "renderer": "libmpv / OpenGL"
+  }
+}

@@ -1,0 +1,47 @@
+import unittest
+
+from protocol import diagnostics, runs
+from reports import classification, gap_analysis, group_for
+
+
+class ComparisonTests(unittest.TestCase):
+    def test_standard_pairs_and_short_diagnostics(self):
+        standard = runs()
+        self.assertEqual(len(standard), 72)
+        self.assertEqual(sum(item["duration"] for item in standard), 4320)
+        self.assertEqual(len({(r["player"], r["media"], r["mode"], r["repetition"]) for r in standard}), 72)
+        for first, second in zip(standard[::2], standard[1::2]):
+            self.assertNotEqual(first["player"], second["player"])
+            self.assertEqual(first["media"], second["media"])
+            self.assertEqual(first["mode"], second["mode"])
+        self.assertEqual(len(diagnostics()), 32)
+        self.assertTrue(all(r["duration"] == 60 and r["media"] != "M11" for r in diagnostics()))
+
+    def test_disjoint_reproducible_gap_with_zero_reference(self):
+        a = {"value": 7, "values": [6, 7, 8]}
+        i = {"value": 0, "values": [0, 0, 0]}
+        label, delta, relative, *_ = classification(a, i, 2, "lower")
+        self.assertEqual(label, "ANISCR_DISADVANTAGE")
+        self.assertEqual(delta, 7)
+        self.assertIsNone(relative)
+        self.assertEqual(classification(a, i, 2, "higher")[0], "ANISCR_ADVANTAGE")
+
+    def test_overlapping_repeats_remain_inconclusive(self):
+        a = {"value": 12, "values": [5, 12, 18]}
+        i = {"value": 8, "values": [5, 8, 9]}
+        self.assertEqual(classification(a, i, 2, "lower")[0], "INCONCLUSIVE")
+
+    def test_peak_uses_all_valid_trials_and_no_partial_group_value(self):
+        records = [{"run": {"repetition": i}, "path": str(i), "status": "VALID",
+                    "metrics": {"rss": {"mean": val, "p95": val, "max": val}}}
+                   for i, val in enumerate([3, 5, 4], 1)]
+        self.assertEqual(group_for(records, "Aniscr", "rss", "max", 1)["value"], 5)
+        self.assertEqual(group_for(records, "Aniscr", "rss", "p95", 1)["value"], 4)
+        records[-1]["status"] = "INVALID"
+        self.assertIsNone(group_for(records, "Aniscr", "rss", "mean", 1)["value"])
+
+    def test_no_measurements_never_produce_a_delta(self):
+        gaps = gap_analysis([])
+        self.assertTrue(gaps)
+        self.assertEqual(set(g["classification"] for g in gaps), {"UNAVAILABLE"})
+        self.assertTrue(all(g["absolute_gap"] is None for g in gaps))
