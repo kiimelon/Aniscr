@@ -108,7 +108,7 @@ def classification(a, i, floor, direction):
     # Compare observed repeat ranges plus a practical floor. This is a descriptive decision rule.
     av, iv = a["value"], i["value"]
     absolute = av - iv
-    relative = absolute / abs(iv) * 100 if iv else None
+    relative = absolute / iv * 100 if iv else None
     a_min, a_max = min(a["values"]), max(a["values"])
     i_min, i_max = min(i["values"]), max(i["values"])
     wider = max(a_max - a_min, i_max - i_min)

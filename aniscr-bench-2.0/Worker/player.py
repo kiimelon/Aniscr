@@ -1,4 +1,5 @@
 """Own only the exact GUI process launched for a benchmark round."""
+import hashlib
 import json
 import math
 import os
@@ -41,13 +42,27 @@ def iina_protected_paths(home):
 
 def iina_sandbox(home):
     restrictions = " ".join(f"(subpath {json.dumps(str(p))})" for p in iina_protected_paths(home))
+    preferences = json.dumps(str(iina_protected_paths(home)[0] / "com.colliderli.iina.plist"))
     return (f"(version 1) (allow default) (deny file-write* {restrictions}) "
-            '(deny mach-lookup (global-name "com.apple.system.opendirectoryd.libinfo"))')
+            f"(deny file-read-data (literal {preferences})) "
+            '(deny mach-lookup (global-name "com.apple.cfprefsd.agent" "com.apple.cfprefsd.daemon" '
+            '"com.apple.cfprefsd.daemon.system" "com.apple.system.opendirectoryd.libinfo") '
+            '(local-name "com.apple.cfprefsd.agent")) '
+            '(deny ipc-posix-shm* (ipc-posix-name-prefix "apple.cfprefs.") '
+            '(ipc-posix-name-prefix "apple.shm.cfprefsd."))')
 
 
 def iina_preferences_sha(home):
     preferences = iina_protected_paths(home)[0] / "com.colliderli.iina.plist"
-    return sha256(preferences) if preferences.exists() else None
+    try:
+        with preferences.open("rb") as stream:
+            values = plistlib.load(stream)
+    except FileNotFoundError:
+        return None
+    # cfprefsd can rewrite a binary plist with a different object order. The
+    # identity that protects the user's settings is the canonical key/value set.
+    canonical = plistlib.dumps(values, fmt=plistlib.FMT_BINARY, sort_keys=True)
+    return hashlib.sha256(canonical).hexdigest()
 
 
 IINA_PROFILE = {
@@ -165,9 +180,11 @@ class Player:
             for flag in (".firstLaunchAfter1.4.4", ".installedDefaultPlugins"):
                 (support / flag).touch()
             env.update(HOME=str(home), CFFIXED_USER_HOME=str(home), XDG_CONFIG_HOME=str(home / ".config"),
-                       MPV_HOME=str(home / ".config/mpv"))
+                       MPV_HOME=str(home / ".config/mpv"), __CFPREFERENCES_AVOID_DAEMON="1")
             args = {**self.options, "input-ipc-server": str(endpoint), "config": "no",
                     "geometry": geometry, "ytdl": "no", "load-scripts": "no"}
+            if self.run["type"] == "live":
+                args["keep-open"] = "yes"
             # NSArgumentDomain applies these ephemeral keys even when CFPreferences uses the account daemon.
             preference_argv = []
             for key, value in profile.items():

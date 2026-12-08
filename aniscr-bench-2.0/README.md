@@ -31,7 +31,7 @@ IINA opens its initial media from the CLI. That path prevents an equivalent expl
 
 The recovered specialty inventory contains TrueHD, the audio switch at 20/40 seconds, three ASS on/off pairs at 4.616 seconds and three PGS on/off pairs at zero. Their direct-mpv historical data were collected with a different sampler. Benchmark 2.0 records the same clips, timing and track cases independently through the GUI players' IPC. Visual subtitle verification and an equivalent instrumented seek response remain unavailable.
 
-The IINA adapter sets temporary process arguments, gives file-based support resources a private home and uses an explicit write boundary around the normal IINA paths. Ending the owned IINA PID avoids the native window-close preference write. This lifecycle limits IINA post-stop resource measurement. The test guards the on-disk preference digest. Guard failure terminates the run with its evidence. [IINA 1.4.4 window callback](https://github.com/iina/iina/blob/v1.4.4/iina/MainWindowController.swift)
+The IINA adapter sets temporary process arguments, gives file-based support resources a private home and uses an explicit write boundary around the normal IINA paths. Ending the owned IINA PID avoids the native window-close preference write. This lifecycle limits IINA post-stop resource measurement. The test guards the digest of persisted preference values, independent of plist byte order. Guard failure terminates the run with its evidence. [IINA 1.4.4 window callback](https://github.com/iina/iina/blob/v1.4.4/iina/MainWindowController.swift)
 
 ## Development checks
 

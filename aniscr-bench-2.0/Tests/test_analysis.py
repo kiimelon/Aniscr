@@ -1,4 +1,9 @@
+import plistlib
+import tempfile
 import unittest
+from pathlib import Path
+
+from player import iina_preferences_sha
 
 from protocol import diagnostics, runs
 from reports import classification, gap_analysis, group_for
@@ -25,6 +30,23 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(delta, 7)
         self.assertIsNone(relative)
         self.assertEqual(classification(a, i, 2, "higher")[0], "ANISCR_ADVANTAGE")
+
+    def test_signed_iina_reference(self):
+        a = {"value": 1, "values": [0, 1, 2]}
+        i = {"value": -4, "values": [-5, -4, -3]}
+        self.assertEqual(classification(a, i, 2, "lower")[2], -125)
+
+    def test_preferences_guard_ignores_serialization_order_and_detects_value_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            pref = home / "Library/Preferences/com.colliderli.iina.plist"
+            pref.parent.mkdir(parents=True)
+            pref.write_bytes(plistlib.dumps({"b": 2, "a": 1}, fmt=plistlib.FMT_BINARY, sort_keys=False))
+            first_digest = iina_preferences_sha(home)
+            pref.write_bytes(plistlib.dumps({"a": 1, "b": 2}, sort_keys=False))
+            self.assertEqual(iina_preferences_sha(home), first_digest)
+            pref.write_bytes(plistlib.dumps({"a": 1, "b": 3}, sort_keys=False))
+            self.assertNotEqual(iina_preferences_sha(home), first_digest)
 
     def test_overlapping_repeats_remain_inconclusive(self):
         a = {"value": 12, "values": [5, 12, 18]}
