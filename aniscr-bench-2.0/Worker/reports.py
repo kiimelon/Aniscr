@@ -1,5 +1,6 @@
 """Convert independent player rounds into traceable within-protocol comparisons."""
 import json
+import re
 import statistics
 from collections import Counter
 from pathlib import Path
@@ -200,7 +201,45 @@ def gap_analysis(results):
     return matrix
 
 
-def candidates(gaps, profiles):
+def profile_observations(path, related, category):
+    observations = {}
+    for record in related:
+        artifact = record.get("profile_evidence", {})
+        if record["status"] != "VALID" or not artifact.get("captured"):
+            continue
+        name = record["run"]["player"]
+        filename = record["path"] + "/" + artifact["file"]
+        trace = (path / filename).read_text(errors="replace")
+        if category == "Memory":
+            size = r"(\d+(?:\.\d+)?[KMGTP])"
+            sources = {
+                "Physical footprint": r"^Physical footprint:\s+" + size,
+                "IOAccelerator (graphics) resident": r"^IOAccelerator \(graphics\)\s+" + size + r"\s+" + size,
+                "IOSurface resident": r"^IOSurface\s+" + size + r"\s+" + size,
+            }
+            observed = {}
+            for metric, pattern in sources.items():
+                match = re.search(pattern, trace, re.MULTILINE)
+                if match:
+                    observed[metric] = match.group(match.lastindex)
+        else:
+            section = trace.partition("Sort by top of stack, same collapsed")[2].split("Binary Images:", 1)[0]
+            frames = re.findall(r"^\s{4,}(.+?) +\(in (.+?)\)\s+(\d+)\s*$", section, re.MULTILINE)
+            observed = {"leaf_sample_counts": [
+                {"symbol": symbol, "image": image, "count": int(count)}
+                for symbol, image, count in frames[:12]
+            ]}
+        observations[name] = {"file": filename, **observed}
+    return observations
+
+
+def vmmap_bytes(value):
+    if not value or value[-1] not in "KMGTP":
+        return None
+    return float(value[:-1]) * 1024 ** ("KMGTP".index(value[-1]) + 1)
+
+
+def candidates(gaps, profiles, path=None):
     result, used = [], set()
     for row in gaps:
         if row["classification"] != "ANISCR_DISADVANTAGE":
@@ -229,6 +268,22 @@ def candidates(gaps, profiles):
             artifact = profile.get("profile_evidence", {})
             if artifact.get("captured"):
                 evidence.append(profile["path"] + "/" + artifact["file"])
+        observations = (profile_observations(path, related, category)
+                        if path is not None and category in ("CPU", "Memory") else {})
+        assessment = "Attribution requires additional profiling."
+        confidence = "REQUIRES_FURTHER_PROFILING"
+        if category == "CPU" and observations:
+            assessment = ("Paired sample traces show leaf stacks from both players. Counts include waiting threads. "
+                          "Use a CPU or System Trace recording to separate active kernel work from blocked stacks.")
+        if category == "Memory" and set(observations) == set(PLAYERS):
+            label = "IOAccelerator (graphics) resident"
+            a = vmmap_bytes(observations["Aniscr"].get(label))
+            i = vmmap_bytes(observations["IINA"].get(label))
+            if a is not None and i is not None and a > i:
+                confidence = "SUPPORTED_HYPOTHESIS"
+                assessment = ("A paired vmmap snapshot shows more resident bytes in the Aniscr graphics regions. "
+                              "Graphics resource residency may account for part of the footprint gap. "
+                              "The snapshot does not establish which buffers, textures or resource lifetimes caused it.")
         related_gaps = [r for r in gaps if r["metric"] == row["metric"]
                         and r["classification"] == "ANISCR_DISADVANTAGE"]
         result.append({
@@ -247,7 +302,7 @@ def candidates(gaps, profiles):
             "verification_method": "Repeat the same three paired 60-second rounds after a causal hypothesis is verified.",
             "acceptance_criteria": f"Reduce {row['metric']} by at least {abs(row['absolute_gap']) / 2:.3f} {row['unit']} and exceed the measured repeat spread while preserving the tested playback workload and quality.",
             "priority": "HIGH" if len(related_gaps) > 1 else "NORMAL",
-            "confidence": "REQUIRES_FURTHER_PROFILING",
+            "confidence": confidence, "profiling_assessment": assessment, "profiling_observations": observations,
         })
     return result
 
@@ -268,7 +323,7 @@ def generate(path, run_id, result, reason, results, media, players, caps, protoc
     counts = dict(Counter(r["status"] for r in standard))
     special_counts = dict(Counter(r["status"] for r in specialty))
     gaps = gap_analysis(results)
-    roadmap = candidates(gaps, profiles)
+    roadmap = candidates(gaps, profiles, path)
     labels = dict(Counter(r["classification"] for r in gaps))
     comparable = sum(labels.get(label, 0) for label in
                      ("ANISCR_ADVANTAGE", "ANISCR_DISADVANTAGE", "EQUIVALENT", "INCONCLUSIVE"))
@@ -358,8 +413,19 @@ def generate(path, run_id, result, reason, results, media, players, caps, protoc
         bottleneck += [heading, "", f"- Attribution {item['confidence']}",
                        f"- Candidate scope {item['suspected_component']}",
                        f"- Measurement {fmt(item['aniscr_measurement'])} vs {fmt(item['iina_measurement'])} {item['unit']}",
-                       f"- Experiment {item['diagnostic_experiment']}", "",
-                       *[f"- [{ref}]({ref})" for ref in item["supporting_evidence"]], ""]
+                       f"- Profile interpretation {item['profiling_assessment']}",
+                       f"- Experiment {item['diagnostic_experiment']}", ""]
+        for player, observation in item["profiling_observations"].items():
+            entries = {key: value for key, value in observation.items()
+                       if key not in ("file", "leaf_sample_counts")}
+            if entries:
+                values = " · ".join(f"{label} {value}" for label, value in entries.items())
+                bottleneck.append(f"- {player} vmmap {values}. [{observation['file']}]({observation['file']})")
+            elif observation.get("leaf_sample_counts"):
+                active = observation["leaf_sample_counts"][:5]
+                values = ", ".join(f"{r['symbol']} ({r['count']})" for r in active)
+                bottleneck.append(f"- {player} top sampled leaves {values}. [{observation['file']}]({observation['file']})")
+        bottleneck += ["", *[f"- [{ref}]({ref})" for ref in item["supporting_evidence"]], ""]
         plan += [heading, "", *[f"- {k.replace('_', ' ').capitalize()} · {v}"
                                  for k, v in item.items() if k != "candidate_id"], ""]
     if not roadmap:
