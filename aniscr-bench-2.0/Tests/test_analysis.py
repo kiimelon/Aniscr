@@ -3,7 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from aniscr_bench.engine import BenchError
+from evidence import sha_index
 from player import iina_preferences_sha
+from recovery import normalize_monitor_fields, verified_archive
 
 from protocol import diagnostics, runs
 from reports import classification, gap_analysis, group_for
@@ -61,6 +64,21 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(group_for(records, "Aniscr", "rss", "p95", 1)["value"], 4)
         records[-1]["status"] = "INVALID"
         self.assertIsNone(group_for(records, "Aniscr", "rss", "mean", 1)["value"])
+
+    def test_retest_validates_every_original_file_against_the_index(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            raw = root / "samples.jsonl"
+            raw.write_text("{}\n")
+            sha_index(root)
+            self.assertEqual(verified_archive(root, lambda: None), root.resolve())
+            raw.write_text("replaced\n")
+            with self.assertRaisesRegex(BenchError, "Changed source evidence"):
+                verified_archive(root, lambda: None)
+
+    def test_monitor_fields_stay_empty_for_an_archived_cli_sample(self):
+        self.assertEqual(normalize_monitor_fields({"worker_cpu_pct": 2}),
+                         {"worker_cpu_pct": 2, "app_cpu_pct": None})
 
     def test_no_measurements_never_produce_a_delta(self):
         gaps = gap_analysis([])

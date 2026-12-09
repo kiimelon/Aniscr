@@ -241,10 +241,13 @@ class Player:
         native = self.native.window(self.process.pid)
         frame = (native.get("display") or {}).get("frame")
         main = native["main_display"]["frame"]
+        edge_x = None
         if frame and frame["x"] >= main["x"] + main["w"]:
-            # macvk clamps frames completely outside the current screen. Cross the
-            # common edge with a narrow overlap before applying the final geometry.
             edge_x = int((main["w"] - width + 8) * self.scale)
+        elif frame and frame["x"] + frame["w"] <= main["x"]:
+            edge_x = 0
+        if edge_x is not None:
+            # Move through the shared screen edge before the final macvk geometry.
             dimensions = f"{int(width * self.scale)}x{int(height * self.scale)}"
             self.set("options/geometry", f"{dimensions}+{edge_x}+{int(y * self.scale)}")
             time.sleep(0.11)

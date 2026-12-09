@@ -23,7 +23,9 @@ The media hash manifest includes the original clip sizes and locations as record
 
 ## Evidence and comparison
 
-Each run has a unique directory and each round has its own receipt, logs, samples and monotonic commands. Qualification, profiles and short specialties are separate from the 72 standard slots. Failed, skipped and aborted slots retain their reasons. The SHA-256 index covers the finalized receipts.
+Each run has a unique directory and each round has its own receipt, logs, samples and monotonic commands. Qualification, profiles and short specialties are separate from the 72 standard slots. Failed, skipped and aborted slots retain their reasons. Display placement is checked before the steady section contributes data, and a display-invalid standard slot is retried once after the initial matrix. The SHA-256 index covers the finalized receipts.
+
+For acceptance recovery, launch the same AppKit entry point with `--retry-run /path/to/a/finalized/run` and use **Start Benchmark**. Recovery matches the benchmark protocol, verifies the source run index, player binaries, original media and primary display, and copies earlier valid evidence into the new unique directory. It measures the remaining or invalid slots and records both their original and replacement evidence. Report comparisons still require consistent observed conditions across all six repeats.
 
 For each metric the comparison stores all three trial summaries, representative values, ranges, absolute differences and percentages relative to IINA. It treats zero denominators as undefined. It checks observed ranges and a unit-specific practical floor for interpretation. Categories rank within their units. Sampled system load, AC state and thermal state are recorded, and player, GUI and worker PID accounting is independent.
 

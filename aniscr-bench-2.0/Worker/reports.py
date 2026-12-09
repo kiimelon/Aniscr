@@ -281,6 +281,7 @@ def generate(path, run_id, result, reason, results, media, players, caps, protoc
         status = result
     summary = {
         "run_id": run_id, "status": status, "reason": reason, "planned": 72, "standard": counts,
+        "retest_source_id": protocol.get("retest_source_id"),
         "standard_recorded": len(standard), "standard_samples": sum(r["sample_count"] for r in standard),
         "diagnostics_planned": len(protocol["diagnostics"]), "diagnostics": special_counts,
         "diagnostics_recorded": len(specialty), "qualifications": dict(Counter(r["status"] for r in qualified)),
@@ -322,6 +323,9 @@ def generate(path, run_id, result, reason, results, media, players, caps, protoc
         f"- Specialty rounds {len(specialty)}/{len(protocol['diagnostics'])} · {special_counts}",
         f"- Comparable metric cells {comparable} · {labels}",
         f"- Evidence-linked diagnostic candidates {len(roadmap)}", *(["- " + reason] if reason else []),
+        *([f"- Retest of run {protocol['retest_source_id']} · [adopted and replaced round receipts](retest-provenance.json)"]
+          if protocol.get("retest_source_id") else []),
+        *(["- [Display retry attempt receipts](retries.json)"] if (path / "retries.json").is_file() else []),
         "", "## Performance Matrix", "", *table,
         "", "## Short diagnostics", "", *diagnostic_table,
         "", "## Performance Gaps", "", "[Gap analysis](PERFORMANCE-GAPS.md)",

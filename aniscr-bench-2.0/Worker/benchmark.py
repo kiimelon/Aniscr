@@ -20,6 +20,7 @@ from platform_mac import Native, ResourceSampler
 from player import Player, iina_preferences_sha, inspect_player
 from protocol import DURATION_S, INTERVAL_S, MODES, PLAYERS, PROTOCOL_VERSION, STANDARD_MEDIA
 from protocol import STEADY_FIRST_SAMPLE, diagnostics, runs
+from recovery import adopt, normalize_monitor_fields, slot as receipt_slot
 
 NS = 1_000_000_000
 VERSION = "2.0 (1)"
@@ -124,6 +125,8 @@ class Benchmark:
         self.session = Evidence(args.output, args.mode)
         self.sampler = ResourceSampler()
         self.results = []
+        self.adopted = {}
+        self.retries = []
         self.daily_prefs = iina_preferences_sha(Path.home())
         self.caps = {}
         self.media, self.players, self.environment = {}, {}, {}
@@ -242,6 +245,12 @@ class Benchmark:
             cx = (screen["w"] / 2 - w - 12) if name == "Aniscr" else (screen["w"] / 2 + 12)
         return [screen["x"] + cx, screen["y"] + 90, w, h]
 
+    def prepare_window(self):
+        if self.args.app_pid:
+            # This action precedes spawn and the original playback-restart clock.
+            self.status("prepare_window")
+            time.sleep(0.15)
+
     def new_player(self, run, evidence, live=False):
         identity, media = self.players[run["player"]], self.media[run["media"]]
         return Player(identity, media, run, evidence, self.native, self.checkpoint,
@@ -252,8 +261,9 @@ class Benchmark:
         row.update(sample=number, slot=clock_slot, kind=run["type"], media_id=run["media"],
                    player=run["player"], requested_decode=run["mode"])
         row.update(self.sampler.sample("worker", os.getpid()))
-        row.update(self.sampler.sample("app", self.args.app_pid) if self.args.app_pid else {})
-        return row
+        if self.args.app_pid:
+            row.update(self.sampler.sample("app", self.args.app_pid))
+        return normalize_monitor_fields(row)
 
     def archive_round(self, run, order, seconds=None, skipped=None, profile=None):
         formal = run["type"] == "standard"
@@ -279,6 +289,7 @@ class Benchmark:
                 report.update(status=skipped[0] if skipped else "BLOCKED",
                               reason=skipped[1] if skipped else "Original media identity failed preflight.")
                 return report
+            self.prepare_window()
             player = self.new_player(run, evidence)
             player.launch()
             if profile:
@@ -312,6 +323,11 @@ class Benchmark:
                     raise BenchError("player_identity_changed", "Darwin process generation changed.")
                 if player.exit_event:
                     raise BenchError("premature_end", str(player.exit_event))
+                window = row["window_server"]
+                if (slot >= STEADY_FIRST_SAMPLE - 1 and
+                        ((window.get("display") or {}).get("name") != "LG UltraFine" or
+                         window.get("window_fraction_on_display", 0) < 0.999)):
+                    raise BenchError("window_display", "Player was not fully on the LG UltraFine 60 Hz display.")
                 if not properties_checked and row["position_s"] is not None:
                     report["ipc_properties_present"] = [k for k, v in row.items() if v is not None]
                     properties_checked = True
@@ -462,6 +478,7 @@ class Benchmark:
 
     def matrix(self, qualification):
         valid = failed = 0
+        invalid_display = []
         for index, run in enumerate(runs(), start=1):
             self.checkpoint()
             self.status("round", **run, index=index, total=len(runs()), valid=valid, failed=failed)
@@ -470,16 +487,47 @@ class Benchmark:
             skipped = None
             if check["status"] in ("NOT_COMPARABLE", "BLOCKED"):
                 skipped = (check["status"], check["reason"] + f" See {check['path']}.")
-            result = self.archive_round(run, index, skipped=skipped)
+            key = receipt_slot({"run": run})
+            result = self.adopted.get(key)
+            if result is None:
+                result = self.archive_round(run, index, skipped=skipped)
+            if result["status"] == "INVALID" and "LG UltraFine" in (result.get("reason") or ""):
+                invalid_display.append((index, result))
             valid += result["status"] == "VALID"
             failed += result["status"] != "VALID"
             self.status("round_finished", index=index, total=len(runs()), valid=valid, failed=failed,
                         status=result["status"], reason=result["reason"])
+        for index, earlier in invalid_display:
+            self.checkpoint()
+            run = earlier["run"]
+            self.status("stage", text=f"Rechecking display · {run['player']} · {run['media']} · repeat {run['repetition']}")
+            retried = self.archive_round(run, index)
+            self.results.remove(earlier)
+            self.retries.append({"earlier": earlier, "replacement": retried["run_id"]})
+            self.session.save("retries.json", self.retries)
+        if invalid_display:
+            # Rebuild the aggregate sample files from the effective slot records.
+            # Failed attempts keep their unmodified per-round files.
+            self.rebuild_standard_samples()
+
+    def rebuild_standard_samples(self):
+        self.session.raw.seek(0)
+        self.session.raw.truncate()
+        self.session.tabular.seek(0)
+        self.session.tabular.truncate()
+        self.session.csv = None
+        for record in self.results:
+            if record["run"]["type"] == "standard":
+                path = self.session.path / record["path"] / "samples.jsonl"
+                for line in path.read_text().splitlines():
+                    self.session.sample(normalize_monitor_fields(json.loads(line)))
+
     def specialties(self):
         for index, run in enumerate(diagnostics(), start=1):
             self.checkpoint()
-            self.status("stage", text=f"Specialty · {run['case']} · {run['player']} ({index}/{len(diagnostics())})")
-            self.archive_round(run, index)
+            if receipt_slot({"run": run}) not in self.adopted:
+                self.status("stage", text=f"Specialty · {run['case']} · {run['player']} ({index}/{len(diagnostics())})")
+                self.archive_round(run, index)
 
     def live(self):
         entries = []
@@ -559,6 +607,8 @@ class Benchmark:
             if self.args.mode in ("standard", "qualification"):
                 qualification = self.qualify()
                 if self.args.mode == "standard":
+                    if self.args.retry_from:
+                        self.adopted = adopt(self, self.args.retry_from)
                     self.matrix(qualification)
                     from reports import gap_analysis
                     self.profile_gaps(gap_analysis(self.results))
@@ -630,7 +680,10 @@ def main():
     parser.add_argument("--app-pid", type=int)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--live-status", action="store_true")
+    parser.add_argument("--retry-from", type=Path)
     args = parser.parse_args()
+    if args.retry_from and args.mode != "standard":
+        parser.error("--retry-from requires the standard matrix")
     return Benchmark(args).execute()
 
 

@@ -212,6 +212,11 @@ final class BenchmarkController: NSObject, NSApplicationDelegate, NSWindowDelega
             "--output", output.path, "--app-pid", String(ProcessInfo.processInfo.processIdentifier),
             "--commit", git, "--live-status"
         ]
+        if mode == "standard",
+           let index = CommandLine.arguments.firstIndex(of: "--retry-run"),
+           CommandLine.arguments.indices.contains(index + 1) {
+            process.arguments?.append(contentsOf: ["--retry-from", CommandLine.arguments[index + 1]])
+        }
         var environment = ProcessInfo.processInfo.environment
         environment["PYTHONPATH"] = resources.appendingPathComponent("FrozenBench").path
         environment["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -293,6 +298,9 @@ final class BenchmarkController: NSObject, NSApplicationDelegate, NSWindowDelega
         switch event["kind"] as? String {
         case "started":
             if let path = event["path"] as? String { runURL = URL(fileURLWithPath: path, isDirectory: true) }
+        case "prepare_window":
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
         case "stage":
             if let text = event["text"] as? String { status.stringValue = text }
         case "round":
