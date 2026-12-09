@@ -79,6 +79,8 @@ final class MediaEngine: @unchecked Sendable {
                 ("config", "no"), ("idle", "yes"), ("force-window", "immediate"),
                 ("vo", "gpu-next"), ("gpu-api", "vulkan"), ("gpu-context", "macvk"),
                 ("hwdec", "auto"), ("ao", "coreaudio"), ("volume-max", "100"),
+                // BENCH2-002: reduce software decoding frame-buffer residency.
+                ("vd-lavc-threads", "8"),
                 // Frozen LuaJIT cannot run its built-ins under the signed app's hardened runtime.
                 ("osc", "no"), ("load-scripts", "no"), ("input-default-bindings", "no"),
                 ("load-stats-overlay", "no"), ("load-console", "no"), ("load-commands", "no"),
