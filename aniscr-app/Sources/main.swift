@@ -11,6 +11,17 @@ final class AniscrApplication: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
             let options = try LaunchOptions(arguments: Array(CommandLine.arguments.dropFirst()))
+            #if ANISCR_GPU_OPTIMIZED_ENGINE
+            // Keep GPU timing available to benchmark clients.
+            // Explicit process environment values take precedence.
+            let diagnostic = options.socket != nil
+            guard setenv("ANISCR_DISABLE_VK_TIMERS",
+                         diagnostic ? "0" : "1", 0) == 0,
+                  setenv("MVK_CONFIG_SYNCHRONOUS_QUEUE_SUBMITS",
+                         diagnostic ? "1" : "0", 0) == 0 else {
+                throw LaunchError("Could not configure GPU runtime mode.")
+            }
+            #endif
             player.start(socket: options.socket, file: pendingOpen ?? options.file)
             pendingOpen = nil
             started = true
