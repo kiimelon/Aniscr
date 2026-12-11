@@ -8,7 +8,6 @@ final class VideoPresentation: NSObject {
     private let overlay: PlayerOverlay
     private let close: () -> Void
     private let statusChanged: (Int?, Bool) -> Void
-    private var hasAttached = false
     private var previousBackgroundMovable: Bool?
 
     init(overlay: PlayerOverlay, close: @escaping () -> Void, statusChanged: @escaping (Int?, Bool) -> Void) {
@@ -33,13 +32,6 @@ final class VideoPresentation: NSObject {
             window.isMovableByWindowBackground
         window.isMovableByWindowBackground = false
         window.contentMinSize = NSSize(width: 480, height: 280)
-        if !hasAttached {
-            hasAttached = true
-            let maximum = (window.screen?.visibleFrame.width ?? 960) * 0.86
-            let width = max(480, min(960, maximum))
-            window.setContentSize(NSSize(width: width, height: width * 9 / 16))
-            window.center()
-        }
         overlay.frame = content.bounds
         overlay.autoresizingMask = [.width, .height]
         content.addSubview(overlay, positioned: .above, relativeTo: nil)

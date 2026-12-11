@@ -87,7 +87,7 @@ final class MediaEngine: @unchecked Sendable {
                 ("load-auto-profiles", "no"), ("load-select", "no"),
                 ("load-context-menu", "no"), ("load-positioning", "no"),
                 ("input-builtin-drag-and-drop", "no"), ("ytdl", "no"),
-                ("cursor-autohide", "no"), ("auto-window-resize", "no"),
+                ("cursor-autohide", "no"), ("auto-window-resize", "yes"),
                 ("autofit-larger", "85%x85%"), ("title", "Aniscr"),
             ]
             if let benchmarkSocket {
