@@ -59,6 +59,7 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         }
         installSliderMouseMonitor()
 
+        presentation.automaticHomeSizing = socket == nil
         engine.start(benchmarkSocket: socket, initialFile: file)
     }
 
@@ -316,6 +317,7 @@ final class PlayerController: NSObject, NSMenuItemValidation {
             self.state = state
             presentation.attach(windowID: state.windowID)
             overlay.update(state)
+            presentation.updateGeometry(idle: state.idle)
             if !state.forceWindow && state.windowID == nil {
                 showFatal("The Vulkan playback window could not be opened.")
             }

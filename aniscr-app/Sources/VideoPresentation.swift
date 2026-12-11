@@ -10,6 +10,12 @@ final class VideoPresentation: NSObject {
     private let statusChanged: (Int?, Bool) -> Void
     private var previousBackgroundMovable: Bool?
 
+    // GUI-FIX-003-A: home and playback share one native window.
+    private let homeSize = NSSize(width: 640, height: 360)
+    private var lastIdleState: Bool?
+    private var pendingHomeResize = false
+    var automaticHomeSizing = true
+
     init(overlay: PlayerOverlay, close: @escaping () -> Void, statusChanged: @escaping (Int?, Bool) -> Void) {
         self.overlay = overlay
         self.close = close
@@ -43,6 +49,71 @@ final class VideoPresentation: NSObject {
         windowChanged()
     }
 
+    func updateGeometry(idle: Bool) {
+        guard automaticHomeSizing, window != nil else { return }
+
+        if lastIdleState == idle { return }
+
+        let initial = lastIdleState == nil
+        lastIdleState = idle
+        pendingHomeResize = false
+
+        if idle {
+            restoreHomeSize(animated: !initial)
+        }
+    }
+
+    private func restoreHomeSize(animated: Bool) {
+        guard automaticHomeSizing, let window else { return }
+
+        if window.styleMask.contains(.fullScreen) {
+            pendingHomeResize = true
+            return
+        }
+
+        pendingHomeResize = false
+
+        let old = window.frame
+
+        let content = NSRect(
+            origin: .zero,
+            size: homeSize
+        )
+
+        let size = window.frameRect(forContentRect: content).size
+
+        var target = NSRect(
+            x: old.midX - size.width / 2,
+            y: old.midY - size.height / 2,
+            width: size.width,
+            height: size.height
+        )
+
+        if let visible = window.screen?.visibleFrame {
+            target.origin.x = max(
+                visible.minX,
+                min(target.minX, visible.maxX - target.width)
+            )
+            target.origin.y = max(
+                visible.minY,
+                min(target.minY, visible.maxY - target.height)
+            )
+        }
+
+        guard abs(old.width - target.width) > 1
+            || abs(old.height - target.height) > 1
+        else { return }
+
+        let reduceMotion =
+            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+
+        window.setFrame(
+            target,
+            display: true,
+            animate: animated && !reduceMotion
+        )
+    }
+
     func toggleFullscreen() {
         window?.toggleFullScreen(nil)
     }
@@ -57,6 +128,8 @@ final class VideoPresentation: NSObject {
         previousBackgroundMovable = nil
         overlay.removeFromSuperview()
         window = nil
+        lastIdleState = nil
+        pendingHomeResize = false
     }
 
     @objc private func closeWindow() { close() }
@@ -67,6 +140,12 @@ final class VideoPresentation: NSObject {
         window?.standardWindowButton(.closeButton)?.target = self
         window?.standardWindowButton(.closeButton)?.action = #selector(closeWindow)
         statusChanged(window?.windowNumber, window?.styleMask.contains(.fullScreen) ?? false)
+
+        if pendingHomeResize,
+           lastIdleState == true,
+           window?.styleMask.contains(.fullScreen) == false {
+            restoreHomeSize(animated: true)
+        }
     }
 
     @objc private func windowClosed() {
