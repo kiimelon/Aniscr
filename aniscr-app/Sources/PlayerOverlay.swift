@@ -104,19 +104,80 @@ final class PlayerOverlay: NSView {
         return nil
     }
 
+    // OPT-005-G01: semantic UI updates.
+    private struct TimeKey: Equatable {
+        let idle: Bool
+        let position: Int?
+        let duration: Int?
+    }
+
+    private var lastTimeKey: TimeKey?
+
+    var trackingSlider: NSSlider?
+
+    private func clockSecond(_ seconds: Double?) -> Int? {
+        guard let seconds,
+              seconds.isFinite,
+              seconds >= 0,
+              seconds < Double(Int32.max)
+        else { return nil }
+        return Int(seconds)
+    }
+
     func update(_ state: PlaybackState) {
-        empty.isHidden = !state.idle
-        playButton.isEnabled = !state.idle
-        stopButton.isEnabled = !state.idle
-        seekSlider.isEnabled = !state.idle && state.seekable && (state.duration ?? 0) > 0
-        if let duration = state.duration, duration > 0 {
-            seekSlider.maxValue = duration
-        } else {
-            seekSlider.maxValue = 1
+        let active = !state.idle
+        if empty.isHidden != active {
+            empty.isHidden = active
         }
-        seekSlider.doubleValue = max(0, state.position ?? 0)
-        time.stringValue = state.idle ? "–:––" : "\(clock(state.position)) / \(clock(state.duration))"
-        volumeSlider.doubleValue = state.volume
+        if playButton.isEnabled != active {
+            playButton.isEnabled = active
+        }
+        if stopButton.isEnabled != active {
+            stopButton.isEnabled = active
+        }
+
+        let seekEnabled = active && state.seekable
+            && (state.duration ?? 0) > 0
+        if seekSlider.isEnabled != seekEnabled {
+            seekSlider.isEnabled = seekEnabled
+        }
+
+        let nextMaximum: Double
+        if let duration = state.duration, duration > 0 {
+            nextMaximum = duration
+        } else {
+            nextMaximum = 1
+        }
+        if seekSlider.maxValue != nextMaximum {
+            seekSlider.maxValue = nextMaximum
+        }
+
+        let nextPosition = max(0, state.position ?? 0)
+        if trackingSlider !== seekSlider,
+           seekSlider.doubleValue != nextPosition {
+            seekSlider.doubleValue = nextPosition
+        }
+
+        let timeKey = TimeKey(
+            idle: state.idle,
+            position: active ? clockSecond(state.position) : nil,
+            duration: active ? clockSecond(state.duration) : nil
+        )
+
+        if lastTimeKey != timeKey {
+            let nextTime = state.idle ? "–:––" :
+                "\(clock(state.position)) / \(clock(state.duration))"
+            if time.stringValue != nextTime {
+                time.stringValue = nextTime
+            }
+            lastTimeKey = timeKey
+        }
+
+        if trackingSlider !== volumeSlider,
+           volumeSlider.doubleValue != state.volume {
+            volumeSlider.doubleValue = state.volume
+        }
+
         setImage(state.paused || state.idle ? playImage : pauseImage, on: playButton)
         setImage(state.muted ? mutedImage : volumeImage, on: muteButton)
     }

@@ -6,6 +6,26 @@ final class PlayerController: NSObject, NSMenuItemValidation {
     private let overlay = PlayerOverlay()
     private var state = PlaybackState()
     private var keyMonitor: Any?
+    private var sliderMouseMonitor: Any?
+
+    private struct SliderGesture {
+        let name: String
+        let slider: NSSlider
+        let window: NSWindow
+        let wasMovable: Bool
+        let initialOrigin: NSPoint
+        let initialValue: Double
+        var dragEvents = 0
+        var windowMoved = false
+    }
+
+    private var sliderGesture: SliderGesture?
+
+    private let sliderTrace =
+        ProcessInfo.processInfo.environment[
+            "ANISCR_GUI_FIX_TRACE"
+        ] == "1"
+
     private var openPanel: NSOpenPanel?
     private var activeDialog: NSSavePanel?
     private var terminating = false
@@ -37,7 +57,229 @@ final class PlayerController: NSObject, NSMenuItemValidation {
             if !event.isARepeat { self.togglePause() }
             return nil
         }
+        installSliderMouseMonitor()
+
         engine.start(benchmarkSocket: socket, initialFile: file)
+    }
+
+
+
+    // GUI-FIX-001-C: own the complete slider gesture.
+    private func installSliderMouseMonitor() {
+        guard sliderMouseMonitor == nil else { return }
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(sliderWindowInterrupted(_:)),
+            name: NSWindow.didResignKeyNotification,
+            object: nil
+        )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(sliderWindowInterrupted(_:)),
+            name: NSWindow.willCloseNotification,
+            object: nil
+        )
+
+        sliderMouseMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [
+                .leftMouseDown,
+                .leftMouseDragged,
+                .leftMouseUp
+            ]
+        ) { [weak self] event in
+            guard let self, !self.terminating else {
+                return event
+            }
+
+            return self.routeSliderEvent(event)
+        }
+    }
+
+    @objc private func sliderWindowInterrupted(
+        _ notification: Notification
+    ) {
+        guard let gesture = sliderGesture,
+              let window = notification.object as? NSWindow,
+              window === gesture.window
+        else { return }
+
+        finishSliderGesture(commit: false)
+    }
+
+    private func routeSliderEvent(
+        _ event: NSEvent
+    ) -> NSEvent? {
+
+        switch event.type {
+        case .leftMouseDown:
+            if sliderGesture != nil {
+                finishSliderGesture(commit: false)
+            }
+
+            guard let window = presentation.activeWindow,
+                  event.window === window,
+                  window.attachedSheet == nil,
+                  overlay.window === window
+            else { return event }
+
+            let sliders: [(String, NSSlider)] = [
+                ("seek", overlay.seekSlider),
+                ("volume", overlay.volumeSlider)
+            ]
+
+            for (name, slider) in sliders {
+                guard !slider.isHiddenOrHasHiddenAncestor
+                else { continue }
+
+                let point = slider.convert(
+                    event.locationInWindow,
+                    from: nil
+                )
+
+                guard slider.bounds.contains(point)
+                else { continue }
+
+                guard slider.isEnabled else {
+                    return nil
+                }
+
+                if !window.isKeyWindow {
+                    window.makeKey()
+                }
+
+                sliderGesture = SliderGesture(
+                    name: name,
+                    slider: slider,
+                    window: window,
+                    wasMovable: window.isMovable,
+                    initialOrigin: window.frame.origin,
+                    initialValue: slider.doubleValue
+                )
+
+                overlay.trackingSlider = slider
+                window.isMovable = false
+
+                if sliderTrace {
+                    NSLog(
+                        "GUI-FIX-C BEGIN \(name) " +
+                        "value=\(slider.doubleValue) " +
+                        "movable=\(window.isMovable) " +
+                        "backgroundMovable=\(window.isMovableByWindowBackground)"
+                    )
+                }
+
+                updateSliderGesture(event)
+                return nil
+            }
+
+            return event
+
+        case .leftMouseDragged:
+            guard sliderGesture != nil else {
+                return event
+            }
+
+            sliderGesture?.dragEvents += 1
+            updateSliderGesture(event)
+            return nil
+
+        case .leftMouseUp:
+            guard sliderGesture != nil else {
+                return event
+            }
+
+            updateSliderGesture(event)
+            finishSliderGesture(commit: true)
+            return nil
+
+        default:
+            return event
+        }
+    }
+
+    private func updateSliderGesture(_ event: NSEvent) {
+        guard var gesture = sliderGesture else { return }
+
+        let slider = gesture.slider
+
+        guard slider.isEnabled,
+              slider.window === gesture.window
+        else {
+            finishSliderGesture(commit: false)
+            return
+        }
+
+        let location: NSPoint
+
+        if event.window === gesture.window {
+            location = event.locationInWindow
+        } else {
+            location = gesture.window.convertPoint(
+                fromScreen: NSEvent.mouseLocation
+            )
+        }
+
+        let point = slider.convert(location, from: nil)
+
+        let inset = max(0, slider.knobThickness / 2)
+        let left = slider.bounds.minX + inset
+        let right = slider.bounds.maxX - inset
+
+        let span = max(1, right - left)
+
+        let ratio = Double(
+            max(0, min(1, (point.x - left) / span))
+        )
+
+        let value = slider.minValue
+            + ratio * (slider.maxValue - slider.minValue)
+
+        if gesture.window.frame.origin
+            != gesture.initialOrigin {
+            gesture.windowMoved = true
+        }
+
+        sliderGesture = gesture
+
+        if slider.doubleValue != value {
+            slider.doubleValue = value
+
+            if slider === overlay.volumeSlider {
+                setVolume(slider)
+            }
+        }
+    }
+
+    private func finishSliderGesture(commit: Bool) {
+        guard let gesture = sliderGesture else { return }
+
+        sliderGesture = nil
+
+        if commit,
+           gesture.slider === overlay.seekSlider,
+           gesture.slider.isEnabled {
+            seek(gesture.slider)
+        }
+
+        let moved = gesture.windowMoved
+            || gesture.window.frame.origin
+                != gesture.initialOrigin
+
+        if sliderTrace {
+            NSLog(
+                "GUI-FIX-C END \(gesture.name) " +
+                "initial=\(gesture.initialValue) " +
+                "final=\(gesture.slider.doubleValue) " +
+                "dragEvents=\(gesture.dragEvents) " +
+                "windowMoved=\(moved) " +
+                "commit=\(commit)"
+            )
+        }
+
+        overlay.trackingSlider = nil
+        gesture.window.isMovable = gesture.wasMovable
     }
 
     func open(_ url: URL) {
@@ -51,9 +293,16 @@ final class PlayerController: NSObject, NSMenuItemValidation {
     }
 
     func shutdown(finished: @escaping @MainActor @Sendable () -> Void) {
+        finishSliderGesture(commit: false)
+        NotificationCenter.default.removeObserver(self)
         terminating = true
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
+
+        if let sliderMouseMonitor {
+            NSEvent.removeMonitor(sliderMouseMonitor)
+        }
+        sliderMouseMonitor = nil
         openPanel?.cancel(nil)
         activeDialog?.cancel(nil)
         presentation.detach()

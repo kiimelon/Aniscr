@@ -9,6 +9,7 @@ final class VideoPresentation: NSObject {
     private let close: () -> Void
     private let statusChanged: (Int?, Bool) -> Void
     private var hasAttached = false
+    private var previousBackgroundMovable: Bool?
 
     init(overlay: PlayerOverlay, close: @escaping () -> Void, statusChanged: @escaping (Int?, Bool) -> Void) {
         self.overlay = overlay
@@ -28,6 +29,9 @@ final class VideoPresentation: NSObject {
               let content = window.contentView else { return }
 
         self.window = window
+        previousBackgroundMovable =
+            window.isMovableByWindowBackground
+        window.isMovableByWindowBackground = false
         window.contentMinSize = NSSize(width: 480, height: 280)
         if !hasAttached {
             hasAttached = true
@@ -53,6 +57,12 @@ final class VideoPresentation: NSObject {
 
     func detach() {
         NotificationCenter.default.removeObserver(self)
+        if let window,
+           let previousBackgroundMovable {
+            window.isMovableByWindowBackground =
+                previousBackgroundMovable
+        }
+        previousBackgroundMovable = nil
         overlay.removeFromSuperview()
         window = nil
     }
@@ -60,6 +70,7 @@ final class VideoPresentation: NSObject {
     @objc private func closeWindow() { close() }
 
     @objc private func windowChanged() {
+        window?.isMovableByWindowBackground = false
         // AppKit can recreate the system buttons when the window's style changes.
         window?.standardWindowButton(.closeButton)?.target = self
         window?.standardWindowButton(.closeButton)?.action = #selector(closeWindow)
