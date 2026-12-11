@@ -14,6 +14,8 @@ final class VideoPresentation: NSObject {
     private let homeSize = NSSize(width: 640, height: 360)
     private var lastIdleState: Bool?
     private var pendingHomeResize = false
+    private var lastVideoSize: NSSize?
+    private var pendingVideoSize: NSSize?
     var automaticHomeSizing = true
 
     init(overlay: PlayerOverlay, close: @escaping () -> Void, statusChanged: @escaping (Int?, Bool) -> Void) {
@@ -49,18 +51,129 @@ final class VideoPresentation: NSObject {
         windowChanged()
     }
 
-    func updateGeometry(idle: Bool) {
+    func updateGeometry(
+        idle: Bool,
+        width: Int64?,
+        height: Int64?
+    ) {
         guard automaticHomeSizing, window != nil else { return }
 
-        if lastIdleState == idle { return }
-
         let initial = lastIdleState == nil
+        let changed = lastIdleState != idle
+
         lastIdleState = idle
-        pendingHomeResize = false
 
         if idle {
+            guard changed else { return }
+
+            lastVideoSize = nil
+            pendingVideoSize = nil
             restoreHomeSize(animated: !initial)
+            return
         }
+
+        pendingHomeResize = false
+
+        guard let width, let height,
+              width > 0, height > 0 else { return }
+
+        let videoSize = NSSize(
+            width: CGFloat(width),
+            height: CGFloat(height)
+        )
+
+        guard lastVideoSize != videoSize else { return }
+
+        lastVideoSize = videoSize
+        resizeForVideo(videoSize)
+    }
+
+    private func resizeForVideo(_ videoSize: NSSize) {
+        guard automaticHomeSizing, let window else { return }
+
+        if window.styleMask.contains(.fullScreen) {
+            pendingVideoSize = videoSize
+            return
+        }
+
+        pendingVideoSize = nil
+
+        guard let screen = window.screen ?? NSScreen.main else {
+            return
+        }
+
+        let backingScale = max(1, screen.backingScaleFactor)
+        let visible = screen.visibleFrame
+
+        let nativeWidth = videoSize.width / backingScale
+        let nativeHeight = videoSize.height / backingScale
+
+        let decoration = window.frameRect(
+            forContentRect: NSRect(
+                origin: .zero,
+                size: .zero
+            )
+        ).size
+
+        let maximumWidth = max(
+            1, visible.width * 0.85 - decoration.width
+        )
+
+        let maximumHeight = max(
+            1, visible.height * 0.85 - decoration.height
+        )
+
+        let fit = min(
+            1,
+            min(
+                maximumWidth / nativeWidth,
+                maximumHeight / nativeHeight
+            )
+        )
+
+        let contentSize = NSSize(
+            width: (nativeWidth * fit).rounded(),
+            height: (nativeHeight * fit).rounded()
+        )
+
+        let frameSize = window.frameRect(
+            forContentRect: NSRect(
+                origin: .zero,
+                size: contentSize
+            )
+        ).size
+
+        let old = window.frame
+
+        var target = NSRect(
+            x: old.midX - frameSize.width / 2,
+            y: old.midY - frameSize.height / 2,
+            width: frameSize.width,
+            height: frameSize.height
+        )
+
+        target.origin.x = max(
+            visible.minX,
+            min(target.minX, visible.maxX - target.width)
+        )
+
+        target.origin.y = max(
+            visible.minY,
+            min(target.minY, visible.maxY - target.height)
+        )
+
+        guard abs(old.width - target.width) > 1
+            || abs(old.height - target.height) > 1
+        else { return }
+
+        let reduceMotion =
+            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+
+        window.setFrame(
+            target,
+            display: true,
+            animate: !reduceMotion
+        )
     }
 
     private func restoreHomeSize(animated: Bool) {
@@ -130,6 +243,8 @@ final class VideoPresentation: NSObject {
         window = nil
         lastIdleState = nil
         pendingHomeResize = false
+        lastVideoSize = nil
+        pendingVideoSize = nil
     }
 
     @objc private func closeWindow() { close() }
@@ -145,6 +260,10 @@ final class VideoPresentation: NSObject {
            lastIdleState == true,
            window?.styleMask.contains(.fullScreen) == false {
             restoreHomeSize(animated: true)
+        } else if let pendingVideoSize,
+                  lastIdleState == false,
+                  window?.styleMask.contains(.fullScreen) == false {
+            resizeForVideo(pendingVideoSize)
         }
     }
 

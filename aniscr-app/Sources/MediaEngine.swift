@@ -10,6 +10,8 @@ struct PlaybackState: Equatable, Sendable {
     var volume = 100.0
     var muted = false
     var forceWindow = true
+    var displayWidth: Int64?
+    var displayHeight: Int64?
 }
 
 enum EngineEvent: Sendable {
@@ -87,7 +89,7 @@ final class MediaEngine: @unchecked Sendable {
                 ("load-auto-profiles", "no"), ("load-select", "no"),
                 ("load-context-menu", "no"), ("load-positioning", "no"),
                 ("input-builtin-drag-and-drop", "no"), ("ytdl", "no"),
-                ("cursor-autohide", "no"), ("auto-window-resize", "yes"),
+                ("cursor-autohide", "no"), ("auto-window-resize", benchmarkSocket == nil ? "no" : "yes"),
                 ("autofit-larger", "85%x85%"), ("title", "Aniscr"),
             ]
             if let benchmarkSocket {
@@ -214,6 +216,33 @@ final class MediaEngine: @unchecked Sendable {
         }
     }
 
+    private func refreshVideoGeometry(
+        on handle: OpaquePointer
+    ) {
+        guard benchmarkSocket == nil else { return }
+
+        var node = mpv_node()
+
+        guard mpv_get_property(
+            handle,
+            "video-out-params",
+            MPV_FORMAT_NODE,
+            &node
+        ) >= 0 else { return }
+
+        defer { mpv_free_node_contents(&node) }
+
+        guard let params = MPVNode.value(node)
+                as? [String: Any],
+              let width = params["dw"] as? Int64,
+              let height = params["dh"] as? Int64,
+              width > 0, height > 0
+        else { return }
+
+        state.displayWidth = width
+        state.displayHeight = height
+    }
+
     private func drainEvents() {
         guard let handle, !closing else { return }
         while let event = mpv_wait_event(handle, 0)?.pointee, event.event_id != MPV_EVENT_NONE {
@@ -221,7 +250,12 @@ final class MediaEngine: @unchecked Sendable {
             case MPV_EVENT_PROPERTY_CHANGE:
                 readChange(event)
             case MPV_EVENT_START_FILE:
+                state.displayWidth = nil
+                state.displayHeight = nil
                 post(.loadStarted)
+            case MPV_EVENT_FILE_LOADED,
+                 MPV_EVENT_VIDEO_RECONFIG:
+                refreshVideoGeometry(on: handle)
             case MPV_EVENT_END_FILE:
                 if let end = event.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee,
                    end.reason == MPV_END_FILE_REASON_ERROR {
@@ -259,7 +293,12 @@ final class MediaEngine: @unchecked Sendable {
         }
         switch property {
         case .windowID: state.windowID = data?.load(as: Int64.self)
-        case .idle: state.idle = flag(true)
+        case .idle:
+            state.idle = flag(true)
+            if state.idle {
+                state.displayWidth = nil
+                state.displayHeight = nil
+            }
         case .paused: state.paused = flag(false)
         case .position: state.position = number()
         case .duration: state.duration = number()
