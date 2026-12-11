@@ -18,7 +18,8 @@ final class AniscrApplication: NSObject, NSApplicationDelegate {
             guard setenv("ANISCR_DISABLE_VK_TIMERS",
                          diagnostic ? "0" : "1", 0) == 0,
                   setenv("MVK_CONFIG_SYNCHRONOUS_QUEUE_SUBMITS",
-                         diagnostic ? "1" : "0", 0) == 0 else {
+                         diagnostic ? "1" : "0", 0) == 0,
+                  setenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS", "0", 0) == 0 else {
                 throw LaunchError("Could not configure GPU runtime mode.")
             }
             #endif

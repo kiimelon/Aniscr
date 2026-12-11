@@ -135,7 +135,7 @@
             buildSettings = {
                 DEBUG_INFORMATION_FORMAT = dwarf;
                 ENABLE_TESTABILITY = YES;
-                SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG ANISCR_GPU_OPTIMIZED_ENGINE";
                 SWIFT_OPTIMIZATION_LEVEL = "-Onone";
             };
             name = Debug;
@@ -143,6 +143,7 @@
         A760D813000000000000000D /* Release */ = {
             isa = XCBuildConfiguration;
             buildSettings = {
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) ANISCR_GPU_OPTIMIZED_ENGINE";
                 DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
                 SWIFT_COMPILATION_MODE = wholemodule;
                 SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -158,7 +159,9 @@
         A760D8130000000000000014 /* Release */ = {
             isa = XCBuildConfiguration;
             baseConfigurationReference = A760D8130000000000000007 /* Aniscr.xcconfig */;
-            buildSettings = {};
+            buildSettings = {
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) ANISCR_GPU_OPTIMIZED_ENGINE";
+            };
             name = Release;
         };
 /* End XCBuildConfiguration section */
