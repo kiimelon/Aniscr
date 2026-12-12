@@ -1,0 +1,92 @@
+--- a/libplacebo/src/renderer.c
++++ b/libplacebo/src/renderer.c
+@@ -214,6 +214,21 @@
+ void pl_renderer_load(pl_renderer rr, const uint8_t *cache)
+ {
+     pl_cache_load(pl_gpu_cache(rr->gpu), cache, SIZE_MAX);
++}
++
++#include "aniscr_mix_cache.h"
++
++void aniscr_reclaim_unreachable_mix_cache(pl_renderer rr, pl_queue queue)
++{
++    for (int i = 0; i < rr->frames.num; ) {
++        struct cached_frame *frame = &rr->frames.elem[i];
++        if (aniscr_mix_signature_live(queue, frame->signature)) {
++            i++;
++            continue;
++        }
++        pl_tex_destroy(rr->gpu, &frame->tex);
++        PL_ARRAY_REMOVE_AT(rr->frames, i);
++    }
+ }
+
+ void pl_renderer_flush_cache(pl_renderer rr)
+--- a/libplacebo/src/utils/frame_queue.c
++++ b/libplacebo/src/utils/frame_queue.c
+@@ -1115,6 +1115,29 @@
+     return estimate ? 1.0f / estimate : 0.0f;
+ }
+
++#include "../aniscr_mix_cache.h"
++
++bool aniscr_mix_signature_live(pl_queue queue, uint64_t render_signature)
++{
++    // mpv adds its OSD revision with an XOR in the upper 16 bits.
++    const uint64_t signature_mask = (UINT64_C(1) << 48) - 1;
++    bool live = false;
++    pl_mutex_lock(&queue->lock_weak);
++    // Fail closed if the raw queue signatures ever use the OSD bits.
++    if (queue->signature > signature_mask) {
++        live = true;
++    } else {
++        for (int i = 0; i < queue->queue.num; i++) {
++            if (queue->queue.elem[i]->signature == (render_signature & signature_mask)) {
++                live = true;
++                break;
++            }
++        }
++    }
++    pl_mutex_unlock(&queue->lock_weak);
++    return live;
++}
++
+ int pl_queue_num_frames(pl_queue p)
+ {
+     pl_mutex_lock(&p->lock_weak);
+--- a/mpv/video/out/vo_gpu_next.c
++++ b/mpv/video/out/vo_gpu_next.c
+@@ -50,6 +50,7 @@
+ #include "gpu/video_shaders.h"
+ #include "sub/osd.h"
+ #include "gpu_next/context.h"
++#include "aniscr_mix_cache.h"
+
+ #if HAVE_GL && defined(PL_HAVE_OPENGL)
+ #include <libplacebo/opengl.h>
+@@ -1712,6 +1713,12 @@
+             break;
+         }
+
++        // Cache identities are scoped to this queue generation. A queue reset
++        // has already flushed the renderer cache before any new signatures.
++        if (params.skip_caching_single_frame &&
++            !params.frame_mixer && mix.num_frames == 1)
++            aniscr_reclaim_unreachable_mix_cache(p->rr, p->queue);
++
+         // Update source crop and overlays on all existing frames. We
+         // technically own the `pl_frame` struct so this is kosher. This could
+         // be partially avoided by instead flushing the queue on resizes, but
+--- /dev/null
++++ b/libplacebo/src/aniscr_mix_cache.h
+@@ -0,0 +1,10 @@
++#ifndef ANISCR_MIX_CACHE_H
++#define ANISCR_MIX_CACHE_H
++
++#include <libplacebo/renderer.h>
++#include <libplacebo/utils/frame_queue.h>
++
++bool aniscr_mix_signature_live(pl_queue queue, uint64_t render_signature);
++void aniscr_reclaim_unreachable_mix_cache(pl_renderer renderer, pl_queue queue);
++
++#endif

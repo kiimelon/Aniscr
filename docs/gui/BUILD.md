@@ -1,40 +1,45 @@
 # Build and run Aniscr
 
-Build from the repository root on Apple silicon with Xcode 27.1 and its Swift 6.4 compiler. The project uses Swift 6 language mode and targets macOS 12.0 ARM64.
+Build on Apple silicon with Xcode 27.1. The project uses Swift 6 and targets macOS 12.0 ARM64. The standard Xcode configuration resolves third-party archives and mpv headers from `~/AniscrAudit/engines/Cumulative-V2`. The archive paths are explicit and the Release build script verifies every archive and header against the engine manifest.
 
-The engine freeze is `051150b5922d11802af6ac0f65e57b84ce45690d`. The installed archive at `libmpv-arm-silicon-0.42/output/lib/libmpv.a` must have SHA-256 `18a9b18b7cb94e9f0fa5668b8b519ea7ab5409568a82110297092ba445f912af`. Keep the installed headers and archives at their original repository-relative locations. `aniscr-app/Config/FrozenEngine.xcconfig` uses explicit absolute archive paths relative to the checkout and links the Apple frameworks and system libraries from the frozen link command. The dependency audit also verifies the full archive and executable inventory in `manifests/baseline-001/artifacts.json`. No package manager or engine rebuild is needed.
+## Signed Release
 
-Select an Apple Development signing identity from the local keychain. Copy its hash from the first command into `signing_identity`. The repository defaults to ad hoc signing for local compilation without a key. The delivered signed products used an explicit Apple Development identity and the hardened runtime. The project disables Xcode's separate debug dylib and links the engine into the executable for both configurations.
+Use an Apple Development signing identity from the local keychain.
 
 ```sh
 security find-identity -v -p codesigning
-signing_identity='REPLACE_WITH_LOCAL_APPLE_DEVELOPMENT_IDENTITY_HASH'
-
-for configuration in Debug Release; do
-  xcodebuild -project aniscr-app/Aniscr.xcodeproj -scheme Aniscr \
-    -configuration "$configuration" -destination 'platform=macOS,arch=arm64' \
-    -derivedDataPath build/WO-GUI-001/DerivedData \
-    CODE_SIGN_IDENTITY="$signing_identity" build || exit
-done
+python3 scripts/build-aniscr-cumulative-v2.py release \
+  --signing-identity YOUR_APPLE_DEVELOPMENT_IDENTITY_HASH \
+  --output build/Cumulative-V2/Release
 ```
 
-The shared `Aniscr` scheme is also available by opening `aniscr-app/Aniscr.xcodeproj` in Xcode.
+The script verifies the ARM64 build, minimum deployment version, system-only dynamic linkage, hardened signature and static Link Map. The signed bundle is at `build/Cumulative-V2/Release/DerivedData/Build/Products/Release/Aniscr.app`.
+
+## Rebuild the engine from frozen inputs
+
+The incremental engine build uses the existing Cumulative-V1 frozen engine, pristine libplacebo 7.387.0 and mpv 0.42.0 sources, and their original Meson compile databases from the dependency checkout. The source preimages, archive membership, unchanged static inputs and Cumulative-V1 integrity are checked. The destination must be new.
 
 ```sh
-products="$PWD/build/WO-GUI-001/DerivedData/Build/Products"
-open "$products/Release/Aniscr.app"
-open -a "$products/Release/Aniscr.app" "/absolute/path/to/video.mkv"
-"$products/Release/Aniscr.app/Contents/MacOS/Aniscr" "/absolute/path/to/video.mkv"
+python3 scripts/build-aniscr-cumulative-v2.py engine \
+  --reference "$HOME/Projects/Aniscr" \
+  --engine-root "$HOME/AniscrAudit/engines/Cumulative-V2-rebuilt" \
+  --output build/Cumulative-V2/EngineRebuild
+python3 scripts/build-aniscr-cumulative-v2.py release \
+  --engine-root "$HOME/AniscrAudit/engines/Cumulative-V2-rebuilt" \
+  --signing-identity YOUR_APPLE_DEVELOPMENT_IDENTITY_HASH \
+  --output build/Cumulative-V2/Release
 ```
 
-Run the frozen archive and bundle audit after building.
+The patch is [aniscr-unreachable-mix-cache.patch](../../dependencies/patches/aniscr-unreachable-mix-cache.patch). It is applied in the build evidence directory. The original dependency checkout supplies the compile configuration and is read-only during this build.
+
+## Rollback to Cumulative-V1
+
+The Cumulative-V1 freeze and signed app remain available under `~/AniscrAudit`. To build a rollback app with the same player sources, explicitly select the V1 archives.
 
 ```sh
-python3 aniscr-app/Tests/verify_artifacts.py \
-  --output build/WO-GUI-001/artifact-audit.json \
-  "$products/Debug/Aniscr.app" "$products/Release/Aniscr.app"
+python3 scripts/build-aniscr-cumulative-v2.py release \
+  --version Cumulative-V1 \
+  --engine-root "$HOME/AniscrAudit/engines/Cumulative-V1" \
+  --signing-identity YOUR_APPLE_DEVELOPMENT_IDENTITY_HASH \
+  --output build/Cumulative-V1/Rollback
 ```
-
-The audit checks the manifest from the freeze, file sizes and hashes, each configured static input, bundle attributes, Mach-O platform and architecture, dynamic dependencies, and strict verification of the Apple Development signatures.
-
-The products are for local development and acceptance. Third-party GPL, static-linking, codec and App Store distribution compliance remains open.

@@ -1,6 +1,6 @@
 // Static inputs and system frameworks from the frozen mpv link command.
 // All third-party libraries use explicit archive paths.
-ENGINE_ROOT = $(SRCROOT)/..
+ENGINE_ROOT = $(HOME)/AniscrAudit/engines/Cumulative-V2
 HEADER_SEARCH_PATHS = "$(ENGINE_ROOT)/libmpv-arm-silicon-0.42/output/include"
 OTHER_LDFLAGS = $(inherited) \
     "$(ENGINE_ROOT)/libmpv-arm-silicon-0.42/output/lib/libmpv.a" \
