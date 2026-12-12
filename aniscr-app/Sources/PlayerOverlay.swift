@@ -20,6 +20,7 @@ final class PlayerOverlay: NSView {
     private let hint = NSTextField(labelWithString: "Drop a media file here")
     private let error = NSTextField(wrappingLabelWithString: "")
     private let empty = NSStackView()
+    private let bar = NSVisualEffectView()
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -34,7 +35,6 @@ final class PlayerOverlay: NSView {
         empty.addArrangedSubview(openButton)
         empty.addArrangedSubview(hint)
 
-        let bar = NSVisualEffectView()
         bar.material = .hudWindow
         bar.blendingMode = .withinWindow
         bar.state = .active
@@ -126,6 +126,11 @@ final class PlayerOverlay: NSView {
 
     func update(_ state: PlaybackState) {
         let active = !state.idle
+
+        if bar.isHidden != state.idle {
+            bar.isHidden = state.idle
+        }
+
         if empty.isHidden != active {
             empty.isHidden = active
         }

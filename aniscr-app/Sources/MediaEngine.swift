@@ -90,7 +90,9 @@ final class MediaEngine: @unchecked Sendable {
                 ("load-context-menu", "no"), ("load-positioning", "no"),
                 ("input-builtin-drag-and-drop", "no"), ("ytdl", "no"),
                 ("cursor-autohide", "no"), ("auto-window-resize", benchmarkSocket == nil ? "no" : "yes"),
-                ("autofit-larger", "85%x85%"), ("title", "Aniscr"),
+                ("autofit-larger", "85%x85%"),
+                ("border", "no"),
+                ("title", "Aniscr"),
             ]
             if let benchmarkSocket {
                 options.append(("input-ipc-server", benchmarkSocket))

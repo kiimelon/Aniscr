@@ -9,6 +9,19 @@ final class VideoPresentation: NSObject {
     private let close: () -> Void
     private let statusChanged: (Int?, Bool) -> Void
     private var previousBackgroundMovable: Bool?
+    private var previousTitleVisibility: NSWindow.TitleVisibility?
+    private var previousTitlebarTransparent: Bool?
+    private var previousFullSizeContentView: Bool?
+    private var previousMouseMovedEvents: Bool?
+    private var previousButtonVisibility:
+        [NSWindow.ButtonType: Bool] = [:]
+
+
+    private let chromeButtons: [NSWindow.ButtonType] = [
+        .closeButton,
+        .miniaturizeButton,
+        .zoomButton
+    ]
 
     // GUI-FIX-003-A: home and playback share one native window.
     private let homeSize = NSSize(width: 640, height: 360)
@@ -36,6 +49,26 @@ final class VideoPresentation: NSObject {
               let content = window.contentView else { return }
 
         self.window = window
+
+        previousTitleVisibility = window.titleVisibility
+        previousTitlebarTransparent =
+            window.titlebarAppearsTransparent
+
+        previousFullSizeContentView =
+            window.styleMask.contains(.fullSizeContentView)
+
+        previousMouseMovedEvents =
+            window.acceptsMouseMovedEvents
+
+        for type in chromeButtons {
+            if let button = window.standardWindowButton(type) {
+                previousButtonVisibility[type] =
+                    button.isHidden
+            }
+        }
+
+        applyWindowAppearance(window)
+
         previousBackgroundMovable =
             window.isMovableByWindowBackground
         window.isMovableByWindowBackground = false
@@ -48,7 +81,25 @@ final class VideoPresentation: NSObject {
         center.addObserver(self, selector: #selector(windowChanged), name: NSWindow.didEnterFullScreenNotification, object: window)
         center.addObserver(self, selector: #selector(windowChanged), name: NSWindow.didExitFullScreenNotification, object: window)
         center.addObserver(self, selector: #selector(windowClosed), name: NSWindow.willCloseNotification, object: window)
+        center.addObserver(
+            self,
+            selector: #selector(chromeWindowChanged),
+            name: NSWindow.didBecomeKeyNotification,
+            object: window
+        )
+
+        center.addObserver(
+            self,
+            selector: #selector(chromeWindowChanged),
+            name: NSWindow.didResignKeyNotification,
+            object: window
+        )
+
         windowChanged()
+    }
+
+    @objc private func chromeWindowChanged() {
+        updateChromeVisibility()
     }
 
     func updateGeometry(
@@ -227,6 +278,49 @@ final class VideoPresentation: NSObject {
         )
     }
 
+    private func applyWindowAppearance(_ window: NSWindow) {
+        guard !window.styleMask.contains(.fullScreen) else {
+            return
+        }
+
+        if !window.styleMask.contains(.fullSizeContentView) {
+            window.styleMask.insert(.fullSizeContentView)
+        }
+
+
+        if window.titleVisibility != .hidden {
+            window.titleVisibility = .hidden
+        }
+
+        if !window.titlebarAppearsTransparent {
+            window.titlebarAppearsTransparent = true
+        }
+
+        updateChromeVisibility()
+    }
+
+    private func updateChromeVisibility() {
+        guard let window,
+              !window.styleMask.contains(.fullScreen)
+        else { return }
+
+        if let systemBar =
+            window.standardWindowButton(.closeButton)?.superview,
+           systemBar.alphaValue != 0 {
+            systemBar.alphaValue = 0
+        }
+
+        for type in chromeButtons {
+            guard let button =
+                window.standardWindowButton(type)
+            else { continue }
+
+            if !button.isHidden {
+                button.isHidden = true
+            }
+        }
+    }
+
     func toggleFullscreen() {
         window?.toggleFullScreen(nil)
     }
@@ -239,6 +333,46 @@ final class VideoPresentation: NSObject {
                 previousBackgroundMovable
         }
         previousBackgroundMovable = nil
+
+        if let window {
+            if let previousTitleVisibility {
+                window.titleVisibility = previousTitleVisibility
+            }
+
+            if let previousTitlebarTransparent {
+                window.titlebarAppearsTransparent =
+                    previousTitlebarTransparent
+            }
+        }
+
+        if let window {
+            if let previousFullSizeContentView,
+               !window.styleMask.contains(.fullScreen) {
+                if previousFullSizeContentView {
+                    window.styleMask.insert(.fullSizeContentView)
+                } else {
+                    window.styleMask.remove(.fullSizeContentView)
+                }
+            }
+
+            if let previousMouseMovedEvents {
+                window.acceptsMouseMovedEvents =
+                    previousMouseMovedEvents
+            }
+
+            for (type, hidden) in previousButtonVisibility {
+                window.standardWindowButton(type)?
+                    .isHidden = hidden
+            }
+        }
+
+        previousFullSizeContentView = nil
+        previousMouseMovedEvents = nil
+        previousButtonVisibility.removeAll()
+
+        previousTitleVisibility = nil
+        previousTitlebarTransparent = nil
+
         overlay.removeFromSuperview()
         window = nil
         lastIdleState = nil
@@ -250,6 +384,10 @@ final class VideoPresentation: NSObject {
     @objc private func closeWindow() { close() }
 
     @objc private func windowChanged() {
+        if let window {
+            applyWindowAppearance(window)
+        }
+
         window?.isMovableByWindowBackground = false
         // AppKit can recreate the system buttons when the window's style changes.
         window?.standardWindowButton(.closeButton)?.target = self
