@@ -86,7 +86,7 @@ enum EngineEvent: Sendable {
 /// The serial queue owns the libmpv handle and all borrowed event data.
 final class MediaEngine: @unchecked Sendable {
     private enum Property: UInt64, CaseIterable {
-        case windowID = 1, idle, paused, position, duration, seekable, volume, muted, forceWindow, droppedFiles, tracks, playlist
+        case windowID = 1, idle, paused, position, duration, seekable, volume, muted, forceWindow, droppedFiles, tracks, playlist, videoGamma
 
         var observation: (String, mpv_format) {
             switch self {
@@ -102,6 +102,7 @@ final class MediaEngine: @unchecked Sendable {
             case .droppedFiles: ("dropped-files", MPV_FORMAT_NODE)
             case .tracks: ("track-list", MPV_FORMAT_NODE)
             case .playlist: ("playlist", MPV_FORMAT_NODE)
+            case .videoGamma: ("video-params/gamma", MPV_FORMAT_STRING)
             }
         }
     }
@@ -134,6 +135,39 @@ final class MediaEngine: @unchecked Sendable {
     private var resumeTarget: Double?
     private var lastHistoryWrite: TimeInterval = 0
     private var historyDirty = false
+    private var videoGamma: String?
+    private var hdrDisplayAvailable = false
+    private var appliedColorspaceHint = "auto"
+
+    // Keep policy and mpv writes on the engine queue. Do not poll the renderer.
+    func setHDRDisplayAvailable(_ available: Bool) {
+        queue.async {
+            guard !self.closing else { return }
+            self.hdrDisplayAvailable = available
+            if let handle = self.handle { self.updateHDRPolicy(on: handle) }
+        }
+    }
+
+    private func refreshHDRGamma(on handle: OpaquePointer) {
+        if let value = mpv_get_property_string(handle, "video-params/gamma") {
+            videoGamma = String(cString: value)
+            mpv_free(value)
+        } else {
+            videoGamma = nil
+        }
+    }
+
+    private func updateHDRPolicy(on handle: OpaquePointer) {
+        let hdr = !state.idle && (videoGamma == "pq" || videoGamma == "hlg")
+        let desired = hdr ? (hdrDisplayAvailable ? "yes" : "no") : "auto"
+        guard desired != appliedColorspaceHint else { return }
+        let result = mpv_set_property_string(handle, "target-colorspace-hint", desired)
+        if result >= 0 {
+            appliedColorspaceHint = desired
+        } else {
+            NSLog("COLOR-OPT-001: colorspace hint %@ rejected: %@", desired, Self.errorText(result))
+        }
+    }
 
     init(receive: @escaping @MainActor @Sendable (EngineEvent) -> Void) {
         self.receive = receive
@@ -581,12 +615,15 @@ final class MediaEngine: @unchecked Sendable {
                 state.duration = nil
                 state.displayWidth = nil
                 state.displayHeight = nil
+                videoGamma = nil
                 post(.loadStarted)
             case MPV_EVENT_FILE_LOADED:
                 refreshVideoGeometry(on: handle)
+                refreshHDRGamma(on: handle)
                 beginHistory(on: handle)
             case MPV_EVENT_VIDEO_RECONFIG:
                 refreshVideoGeometry(on: handle)
+                refreshHDRGamma(on: handle)
             case MPV_EVENT_END_FILE:
                 if let end = event.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee {
                     commitHistory(force: true, completed: end.reason == MPV_END_FILE_REASON_EOF)
@@ -615,6 +652,7 @@ final class MediaEngine: @unchecked Sendable {
                 break
             }
         }
+        updateHDRPolicy(on: handle)
         publishChanges()
     }
 
@@ -664,6 +702,12 @@ final class MediaEngine: @unchecked Sendable {
             }
         case .playlist:
             if let data { readPlaylist(MPVNode.value(data.load(as: mpv_node.self))) } else { readPlaylist(nil) }
+        case .videoGamma:
+            if let value = data?.load(as: UnsafePointer<CChar>?.self) {
+                videoGamma = String(cString: value)
+            } else {
+                videoGamma = nil
+            }
         }
     }
 

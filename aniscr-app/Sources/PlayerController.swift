@@ -33,6 +33,20 @@ final class PlayerController: NSObject, NSMenuItemValidation {
     private var openPanel: NSOpenPanel?
     private var activeDialog: NSSavePanel?
     private var terminating = false
+    private var lastHDRDisplayAvailability: Bool?
+
+    private func updateHDRDisplayAvailability() {
+        guard !terminating else { return }
+        let available = (presentation.activeWindow?.screen?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1) > 1
+        guard lastHDRDisplayAvailability != available else { return }
+        lastHDRDisplayAvailability = available
+        engine.setHDRDisplayAvailable(available)
+    }
+
+    @objc private func hdrScreenChanged(_ notification: Notification) {
+        if let window = notification.object as? NSWindow, window !== presentation.activeWindow { return }
+        updateHDRDisplayAvailability()
+    }
     private lazy var engine = MediaEngine { [weak self] in self?.receive($0) }
     private lazy var presentation = VideoPresentation(
         overlay: overlay,
@@ -40,6 +54,7 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         statusChanged: { [weak self] windowNumber, fullscreen in
             self?.overlay.setFullscreen(fullscreen)
             self?.engine.setBenchmarkPresentation(windowNumber: windowNumber, fullscreen: fullscreen)
+            self?.updateHDRDisplayAvailability()
         }
     )
 
@@ -73,6 +88,10 @@ final class PlayerController: NSObject, NSMenuItemValidation {
 
         presentation.automaticHomeSizing = socket == nil
         engine.start(benchmarkSocket: socket, initialFile: file)
+        NotificationCenter.default.addObserver(self, selector: #selector(hdrScreenChanged(_:)),
+                                               name: NSWindow.didChangeScreenNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(hdrScreenChanged(_:)),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
 
@@ -349,6 +368,7 @@ final class PlayerController: NSObject, NSMenuItemValidation {
             if tracksChanged { rebuildTrackMenus() }
             if playlistChanged || historyChanged { rebuildLibraryMenus() }
             presentation.attach(windowID: state.windowID)
+            if lastHDRDisplayAvailability == nil { updateHDRDisplayAvailability() }
             overlay.update(state)
             presentation.updateGeometry(
                 idle: state.idle,
