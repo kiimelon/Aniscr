@@ -1,0 +1,24 @@
+e0809f1 perf(renderer): reclaim unreachable single-frame mixing cache
+1769bd0 perf(player): reduce GPU footprint with native window resize
+5c695a0 feat(player): adopt immersive window and hide idle playback controls
+aae24c8 perf(player): optimize Metal descriptor binding and restore GPU runtime configuration
+48f95c4 feat(player): animate home and playback window transitions
+10e6e97 feat(player): animate window restoration to home size
+a682be9 fix(player): restore native video window sizing
+6860ef7 fix(player): stabilize slider interactions and deduplicate UI updates
+180c03c perf: optimize Vulkan timing and queue submission (BENCH2-001)
+6eb4a38 perf: reduce software decoder frame buffer memory (BENCH2-002)
+1dddcae Summarize measured profile evidence in optimization reports
+0c509fa Recover invalid display rounds without replacing source evidence
+688166c Protect IINA preference values during native benchmark runs
+31fc281 Build Aniscr Benchmark 2.0 native comparison workflow
+b73ad89 Build Aniscr native macOS playback foundation
+051150b Complete Aniscr Bench 1.1.0 with rendering telemetry
+b5e834c Complete ARM64 static media engine integration for macOS 12.0
+1ee5ab4 Complete Integration 02: static XZ and HEVC decoding dependencies
+b0efd8b Complete Batch 07: native ARM64 static compression and archive libraries
+7d5c97f Complete Batch 06: native ARM64 static general dependencies
+954ebbd Complete Batch 04-05: native ARM64 static image and audio libraries
+dda65f2 Complete Batch 03: native ARM64 static video codecs
+10a6585 Complete Batch 02: native ARM64 static libmpv and dependencies
+cffeb59 Initial commit: native ARM64 static build of FFmpeg 9.1

@@ -1,0 +1,32 @@
+{
+  "edition": "Performance Edition",
+  "version": "1.0",
+  "source_commit": "e0809f1a88317e9295e71d4aa35ef6e1edceb562",
+  "source_branch": "feature/opt-005-g01",
+  "freeze": "PERF-FREEZE-002",
+  "cumulative_version": "Cumulative-V2",
+  "freeze_time": "2026-12-12T20:27:49+08:00",
+  "acceptance": "ACCEPTED_WITH_LIMITATIONS",
+  "archive_time": "2026-12-13T09:23:32.966855+08:00",
+  "executable_sha256": "c61ceb971f34c09b578cedb82ad7404f2ca6b2fdd2e0bdf6422f50e9c0c96cf0",
+  "release_app": "freeze/Release/Aniscr.app",
+  "comparison": "COMPARE-IINA-002",
+  "comparison_evidence": [
+    {
+      "source": "performance/COMPARE-IINA-002",
+      "archive": "comparison/01-COMPARE-IINA-002"
+    },
+    {
+      "source": "performance/COMPARE-IINA-002-HDR",
+      "archive": "comparison/02-COMPARE-IINA-002-HDR"
+    }
+  ],
+  "comparison_evidence_archived": true,
+  "performance_retest": false,
+  "rebuild": false,
+  "source_modified": false,
+  "remaining_limitations": [
+    "Physical HDR and EDR display validation",
+    "Incomplete rendering telemetry coverage"
+  ]
+}
