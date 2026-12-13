@@ -9,6 +9,8 @@ final class PlayerController: NSObject, NSMenuItemValidation {
     private var sliderMouseMonitor: Any?
     private let audioTracksMenu = NSMenu(title: "Audio Track")
     private let subtitleTracksMenu = NSMenu(title: "Subtitle Track")
+    private let playlistItemsMenu = NSMenu(title: "Queue")
+    private let historyItemsMenu = NSMenu(title: "Recent Files")
 
     private struct SliderGesture {
         let name: String
@@ -299,6 +301,12 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         engine.open(url)
     }
 
+    func openFiles(_ urls: [URL], append: Bool = false) {
+        guard !terminating, !urls.isEmpty, urls.allSatisfy({ $0.isFileURL }) else { return }
+        overlay.showError(nil)
+        engine.openFiles(urls, append: append)
+    }
+
     func reopen() {
         presentation.activeWindow?.makeKeyAndOrderFront(nil)
     }
@@ -325,8 +333,11 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         switch event {
         case .state(let state):
             let tracksChanged = self.state.tracks != state.tracks || self.state.idle != state.idle
+            let playlistChanged = self.state.playlist != state.playlist
+            let historyChanged = self.state.history != state.history
             self.state = state
             if tracksChanged { rebuildTrackMenus() }
+            if playlistChanged || historyChanged { rebuildLibraryMenus() }
             presentation.attach(windowID: state.windowID)
             overlay.update(state)
             presentation.updateGeometry(
@@ -339,8 +350,8 @@ final class PlayerController: NSObject, NSMenuItemValidation {
             }
         case .loadStarted:
             overlay.showError(nil)
-        case .droppedFile(let url):
-            open(url)
+        case .droppedFiles(let urls):
+            openFiles(urls)
         case .functionalAction(let requestID, let action, let value):
             let accepted = performFunctionalAction(action, value)
             engine.acknowledgeFunctionalAction(requestID, accepted: accepted)
@@ -367,17 +378,21 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         control.action = action
     }
 
-    @objc private func openFile() {
+    @objc private func openFile() { chooseFiles(append: false) }
+
+    @objc private func appendFiles() { chooseFiles(append: true) }
+
+    private func chooseFiles(append: Bool) {
         guard let window = presentation.activeWindow, window.attachedSheet == nil else { return }
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.prompt = "Open"
+        panel.allowsMultipleSelection = true
+        panel.prompt = append ? "Add to Playlist" : "Open"
         openPanel = panel
         panel.beginSheetModal(for: window) { [weak self] response in
             self?.openPanel = nil
-            if response == .OK, let url = panel.url { self?.open(url) }
+            if response == .OK { self?.openFiles(panel.urls, append: append) }
         }
     }
 
@@ -427,7 +442,11 @@ final class PlayerController: NSObject, NSMenuItemValidation {
     // A dispatch acknowledgement is not proof that the asynchronous mpv command succeeded.
     @discardableResult
     private func performFunctionalAction(_ action: String, _ value: String) -> Bool {
-        guard !state.idle, !terminating else { return false }
+        guard !terminating else { return false }
+        if action.hasPrefix("playlist-") || action.hasPrefix("history-") || action == "open-files" {
+            return performLibraryAction(action, value)
+        }
+        guard !state.idle else { return false }
         switch action {
         case "select-audio", "select-subtitle":
             let type = action == "select-audio" ? "audio" : "sub"
@@ -454,6 +473,60 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         default: return false
         }
         return true
+    }
+
+    private func performLibraryAction(_ action: String, _ value: String) -> Bool {
+        switch action {
+        case "open-files", "playlist-append":
+            guard let data = value.data(using: .utf8),
+                  let paths = try? JSONDecoder().decode([String].self, from: data),
+                  !paths.isEmpty, paths.count <= 500,
+                  paths.allSatisfy({ $0.hasPrefix("/") && FileManager.default.isReadableFile(atPath: $0) }) else { return false }
+            openFiles(paths.map { URL(fileURLWithPath: $0) }, append: action == "playlist-append")
+        case "playlist-play", "playlist-remove", "playlist-up", "playlist-down":
+            guard let id = Int64(value), let i = state.playlist.firstIndex(where: { $0.id == id }) else { return false }
+            if action == "playlist-up" && i == 0 { return false }
+            if action == "playlist-down" && i == state.playlist.count - 1 { return false }
+            engine.editPlaylist(action, id: id)
+        case "playlist-next", "playlist-prev":
+            guard !state.idle else { return false }
+            engine.command([action, "weak"])
+            engine.command(["set", "pause", "no"])
+        case "playlist-loop":
+            guard ["off", "file", "list"].contains(value) else { return false }
+            engine.command(["set", "loop-file", value == "file" ? "inf" : "no"])
+            engine.command(["set", "loop-playlist", value == "list" ? "inf" : "no"])
+        case "history-open":
+            guard state.history.contains(where: { $0.path == value }), FileManager.default.isReadableFile(atPath: value) else { return false }
+            open(URL(fileURLWithPath: value))
+        case "history-clear": engine.clearHistory()
+        default: return false
+        }
+        return true
+    }
+
+    private func rebuildLibraryMenus() {
+        playlistItemsMenu.removeAllItems()
+        for (i, entry) in state.playlist.enumerated() {
+            let title = "\(i + 1). " + URL(fileURLWithPath: entry.path).lastPathComponent
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.state = entry.playing ? .on : .off
+            let submenu = NSMenu(title: title)
+            item.submenu = submenu
+            playlistItemsMenu.addItem(item)
+            _ = addFunctionalItem(submenu, "Play", "playlist-play", String(entry.id))
+            if i > 0 { _ = addFunctionalItem(submenu, "Move Up", "playlist-up", String(entry.id)) }
+            if i + 1 < state.playlist.count { _ = addFunctionalItem(submenu, "Move Down", "playlist-down", String(entry.id)) }
+            _ = addFunctionalItem(submenu, "Remove", "playlist-remove", String(entry.id))
+        }
+        historyItemsMenu.removeAllItems()
+        for entry in state.history {
+            let seconds = Int(min(entry.position, 1_000_000_000))
+            let time = String(format: "%d:%02d", seconds / 60, seconds % 60)
+            let suffix = entry.completed ? " (Finished)" : " (\(time))"
+            _ = addFunctionalItem(historyItemsMenu, URL(fileURLWithPath: entry.path).lastPathComponent + suffix,
+                                  "history-open", entry.path)
+        }
     }
 
     @objc private func functionalMenuAction(_ sender: NSMenuItem) {
@@ -517,7 +590,15 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         case #selector(togglePause):
             item.title = state.paused || state.idle ? "Play" : "Pause"
             return !state.idle
-        case #selector(stop), #selector(functionalMenuAction(_:)), #selector(openSubtitle), #selector(saveScreenshot):
+        case #selector(functionalMenuAction(_:)):
+            if let payload = item.representedObject as? [String: String], let action = payload["action"] {
+                if action == "history-clear" { return !state.history.isEmpty }
+                if action == "history-open" || action == "playlist-loop" { return true }
+                if action == "playlist-next" || action == "playlist-prev" { return !state.idle && state.playlist.count > 1 }
+                if action.hasPrefix("playlist-") { return !state.playlist.isEmpty }
+            }
+            return !state.idle
+        case #selector(stop), #selector(openSubtitle), #selector(saveScreenshot):
             return !state.idle
         case #selector(toggleMute):
             item.title = state.muted ? "Unmute" : "Mute"
@@ -595,6 +676,25 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         _ = addFunctionalItem(subtitles, "Subtitle Delay -100 ms", "subtitle-delay", "-0.1")
         _ = addFunctionalItem(subtitles, "Reset Subtitle Delay", "reset-subtitle-delay")
         rebuildTrackMenus()
+
+        let playlist = section("Playlist")
+        add(playlist, "Add Files…", #selector(appendFiles), "o", modifiers: [.command, .shift])
+        _ = addFunctionalItem(playlist, "Previous", "playlist-prev")
+        _ = addFunctionalItem(playlist, "Next", "playlist-next")
+        let queueItem = NSMenuItem(title: "Queue", action: nil, keyEquivalent: "")
+        queueItem.submenu = playlistItemsMenu
+        playlist.addItem(queueItem)
+        playlist.addItem(.separator())
+        _ = addFunctionalItem(playlist, "Repeat Off", "playlist-loop", "off")
+        _ = addFunctionalItem(playlist, "Repeat File", "playlist-loop", "file")
+        _ = addFunctionalItem(playlist, "Repeat Playlist", "playlist-loop", "list")
+
+        let history = section("History")
+        let recent = NSMenuItem(title: "Recent Files", action: nil, keyEquivalent: "")
+        recent.submenu = historyItemsMenu
+        history.addItem(recent)
+        _ = addFunctionalItem(history, "Clear History", "history-clear")
+        rebuildLibraryMenus()
 
         let view = section("View")
         add(view, "Enter Full Screen", #selector(toggleFullscreen), "f", modifiers: [.command, .control])

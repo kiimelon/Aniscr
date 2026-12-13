@@ -8,6 +8,21 @@ struct PlaybackTrack: Equatable, Sendable {
     let selected: Bool
 }
 
+struct PlaylistEntry: Equatable, Sendable {
+    let id: Int64
+    let path: String
+    let playing: Bool
+    let current: Bool
+}
+
+struct PlaybackHistoryEntry: Codable, Equatable, Sendable {
+    let path: String
+    var position: Double
+    var duration: Double?
+    var completed: Bool
+    var updated: Date
+}
+
 struct PlaybackState: Equatable, Sendable {
     var windowID: Int64?
     var idle = true
@@ -21,12 +36,14 @@ struct PlaybackState: Equatable, Sendable {
     var displayWidth: Int64?
     var displayHeight: Int64?
     var tracks: [PlaybackTrack] = []
+    var playlist: [PlaylistEntry] = []
+    var history: [PlaybackHistoryEntry] = []
 }
 
 enum EngineEvent: Sendable {
     case state(PlaybackState)
     case loadStarted
-    case droppedFile(URL)
+    case droppedFiles([URL])
     case functionalAction(String, String, String)
     case error(String)
     case fatal(String)
@@ -36,7 +53,7 @@ enum EngineEvent: Sendable {
 /// The serial queue owns the libmpv handle and all borrowed event data.
 final class MediaEngine: @unchecked Sendable {
     private enum Property: UInt64, CaseIterable {
-        case windowID = 1, idle, paused, position, duration, seekable, volume, muted, forceWindow, droppedFiles, tracks
+        case windowID = 1, idle, paused, position, duration, seekable, volume, muted, forceWindow, droppedFiles, tracks, playlist
 
         var observation: (String, mpv_format) {
             switch self {
@@ -51,6 +68,7 @@ final class MediaEngine: @unchecked Sendable {
             case .forceWindow: ("force-window", MPV_FORMAT_STRING)
             case .droppedFiles: ("dropped-files", MPV_FORMAT_NODE)
             case .tracks: ("track-list", MPV_FORMAT_NODE)
+            case .playlist: ("playlist", MPV_FORMAT_NODE)
             }
         }
     }
@@ -74,6 +92,11 @@ final class MediaEngine: @unchecked Sendable {
     private var lastDropTimestamp: Int64?
     private var benchmarkSocket: String?
     private var closing = false
+    private var historyURL: URL?
+    private var activeHistory: PlaybackHistoryEntry?
+    private var resumeTarget: Double?
+    private var lastHistoryWrite: TimeInterval = 0
+    private var historyDirty = false
 
     init(receive: @escaping @MainActor @Sendable (EngineEvent) -> Void) {
         self.receive = receive
@@ -130,6 +153,7 @@ final class MediaEngine: @unchecked Sendable {
                 }
             }
 
+            self.configureHistory()
             self.installWakeup(on: handle)
 
             if let initialFile {
@@ -159,13 +183,154 @@ final class MediaEngine: @unchecked Sendable {
         }
     }
 
+    func openFiles(_ files: [URL], append: Bool) {
+        queue.async {
+            guard let handle = self.handle, !self.closing, !files.isEmpty else { return }
+            if !append { self.captureHistory(on: handle) }
+            for (index, file) in files.enumerated() {
+                let mode = index == 0 ? (append ? "append-play" : "replace") : "append"
+                let args = mode == "append" ? ["loadfile", file.path, mode] :
+                    ["loadfile", file.path, mode, "-1", "pause=no"]
+                self.submit(args, on: handle)
+            }
+        }
+    }
+
+    func editPlaylist(_ action: String, id: Int64) {
+        queue.async {
+            guard let handle = self.handle, !self.closing else { return }
+            self.readPlaylist(MPVNode.property("playlist", on: handle))
+            guard let i = self.state.playlist.firstIndex(where: { $0.id == id }) else { return }
+            if action == "playlist-play" || (action == "playlist-remove" && self.state.playlist[i].playing) {
+                self.captureHistory(on: handle)
+            }
+            switch action {
+            case "playlist-play":
+                self.submit(["playlist-play-index", String(i)], on: handle)
+                self.submit(["set", "pause", "no"], on: handle)
+            case "playlist-remove": self.submit(["playlist-remove", String(i)], on: handle)
+            case "playlist-up" where i > 0:
+                self.submit(["playlist-move", String(i), String(i - 1)], on: handle)
+            case "playlist-down" where i + 1 < self.state.playlist.count:
+                // Move the following item before this one, including the last pair.
+                self.submit(["playlist-move", String(i + 1), String(i)], on: handle)
+            default: break
+            }
+        }
+    }
+
+    func clearHistory() {
+        queue.async {
+            guard !self.closing else { return }
+            self.activeHistory = nil
+            self.resumeTarget = nil
+            self.state.history = []
+            self.historyDirty = true
+            self.flushHistory(force: true)
+            self.publishChanges()
+        }
+    }
+
+    private func configureHistory() {
+        let directory: URL
+        if benchmarkSocket != nil {
+            // Diagnostic sessions must not read or overwrite the user's history.
+            guard let path = ProcessInfo.processInfo.environment["ANISCR_F2_HISTORY_DIR"],
+                  path.hasPrefix("/") else { return }
+            directory = URL(fileURLWithPath: path, isDirectory: true)
+        } else {
+            guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return }
+            directory = support.appendingPathComponent("studio.remio.aniscr", isDirectory: true)
+        }
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
+                                                    attributes: [.posixPermissions: 0o700])
+            let url = directory.appendingPathComponent("playback-history.json")
+            if FileManager.default.fileExists(atPath: url.path) {
+                let entries = try JSONDecoder().decode([PlaybackHistoryEntry].self, from: Data(contentsOf: url))
+                state.history = Array(entries.filter { $0.path.hasPrefix("/") && $0.position.isFinite && $0.position >= 0 }.prefix(100))
+            }
+            historyURL = url
+        } catch {
+            post(.error("Playback history could not be opened. \(error.localizedDescription)"))
+        }
+    }
+
+    private func beginHistory(on handle: OpaquePointer) {
+        guard historyURL != nil, let path = MPVNode.property("path", on: handle) as? String,
+              path.hasPrefix("/") else { return }
+        let key = URL(fileURLWithPath: path).standardizedFileURL.path
+        let previous = state.history.first { $0.path == key }
+        let duration = (MPVNode.property("duration", on: handle) as? Double).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        let saved = previous?.position ?? 0
+        let resume = previous?.completed == false && saved >= 2 &&
+            (duration.map { saved < $0 - 2 } ?? false) && (MPVNode.property("seekable", on: handle) as? Bool == true)
+        activeHistory = PlaybackHistoryEntry(path: key, position: resume ? saved : 0,
+                                             duration: duration, completed: false, updated: Date())
+        resumeTarget = resume ? saved : nil
+        if resume {
+            submit(["seek", String(saved), "absolute+exact"], on: handle)
+        }
+        commitHistory(force: true)
+    }
+
+    private func updateHistoryPosition(_ position: Double?) {
+        guard var entry = activeHistory, let position, position.isFinite, position >= 0 else { return }
+        if let target = resumeTarget {
+            guard abs(position - target) <= 2 else { return }
+            resumeTarget = nil
+        }
+        entry.position = position
+        if let duration = state.duration, duration.isFinite, duration > 0 { entry.duration = duration }
+        activeHistory = entry
+        if ProcessInfo.processInfo.systemUptime - lastHistoryWrite >= 5 {
+            commitHistory(force: true)
+        }
+    }
+
+    private func commitHistory(force: Bool, completed: Bool = false) {
+        guard var entry = activeHistory else { return }
+        entry.updated = Date()
+        if completed { entry.position = 0; entry.completed = true }
+        state.history.removeAll { $0.path == entry.path }
+        state.history.insert(entry, at: 0)
+        if state.history.count > 100 { state.history.removeLast(state.history.count - 100) }
+        historyDirty = true
+        flushHistory(force: force)
+    }
+
+    private func flushHistory(force: Bool) {
+        guard historyDirty, let url = historyURL,
+              force || ProcessInfo.processInfo.systemUptime - lastHistoryWrite >= 5 else { return }
+        lastHistoryWrite = ProcessInfo.processInfo.systemUptime
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try encoder.encode(state.history).write(to: url, options: .atomic)
+            historyDirty = false
+        } catch {
+            post(.error("Playback history could not be saved. \(error.localizedDescription)"))
+        }
+    }
+
+    private func captureHistory(on handle: OpaquePointer) {
+        guard let entry = activeHistory, let path = MPVNode.property("path", on: handle) as? String,
+              URL(fileURLWithPath: path).standardizedFileURL.path == entry.path else { return }
+        updateHistoryPosition(MPVNode.property("time-pos", on: handle) as? Double)
+        commitHistory(force: true)
+    }
+
     private func loadFile(_ file: URL, on handle: OpaquePointer) {
+        captureHistory(on: handle)
         submit(["loadfile", file.path, "replace", "-1", "pause=no"], on: handle)
     }
 
     func command(_ arguments: [String]) {
         queue.async {
             guard let handle = self.handle, !self.closing else { return }
+            if let action = arguments.first, ["stop", "playlist-next", "playlist-prev"].contains(action) {
+                self.captureHistory(on: handle)
+            }
             self.submit(arguments, on: handle)
         }
     }
@@ -196,6 +361,10 @@ final class MediaEngine: @unchecked Sendable {
         queue.async {
             self.closing = true
             if let handle = self.handle {
+                // Query only the active file; do not attribute the next file's position to it.
+                self.captureHistory(on: handle)
+                self.commitHistory(force: true)
+                self.flushHistory(force: true)
                 // Clearing the callback under libmpv's wakeup lock fences the source lifetime.
                 mpv_set_wakeup_callback(handle, nil, nil)
                 self.wakeups?.source.cancel()
@@ -263,17 +432,28 @@ final class MediaEngine: @unchecked Sendable {
             case MPV_EVENT_PROPERTY_CHANGE:
                 readChange(event)
             case MPV_EVENT_START_FILE:
+                commitHistory(force: true)
+                activeHistory = nil
+                resumeTarget = nil
+                state.position = nil
+                state.duration = nil
                 state.displayWidth = nil
                 state.displayHeight = nil
                 post(.loadStarted)
-            case MPV_EVENT_FILE_LOADED,
-                 MPV_EVENT_VIDEO_RECONFIG:
+            case MPV_EVENT_FILE_LOADED:
+                refreshVideoGeometry(on: handle)
+                beginHistory(on: handle)
+            case MPV_EVENT_VIDEO_RECONFIG:
                 refreshVideoGeometry(on: handle)
             case MPV_EVENT_END_FILE:
-                if let end = event.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee,
-                   end.reason == MPV_END_FILE_REASON_ERROR {
-                    post(.error("Could not play this file. \(Self.errorText(end.error))"))
-                }
+                if let end = event.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee {
+                    commitHistory(force: true, completed: end.reason == MPV_END_FILE_REASON_EOF)
+                    if end.reason == MPV_END_FILE_REASON_ERROR {
+                        post(.error("Could not play this file. \(Self.errorText(end.error))"))
+                    }
+                } else { commitHistory(force: true) }
+                activeHistory = nil
+                resumeTarget = nil
             case MPV_EVENT_COMMAND_REPLY where event.error < 0:
                 post(.error(Self.errorText(event.error)))
             case MPV_EVENT_CLIENT_MESSAGE:
@@ -313,7 +493,9 @@ final class MediaEngine: @unchecked Sendable {
                 state.displayHeight = nil
             }
         case .paused: state.paused = flag(false)
-        case .position: state.position = number()
+        case .position:
+            state.position = number()
+            updateHistoryPosition(state.position)
         case .duration: state.duration = number()
         case .seekable: state.seekable = flag(false)
         case .volume: state.volume = number() ?? state.volume
@@ -332,6 +514,16 @@ final class MediaEngine: @unchecked Sendable {
             } else {
                 readTracks(nil)
             }
+        case .playlist:
+            if let data { readPlaylist(MPVNode.value(data.load(as: mpv_node.self))) } else { readPlaylist(nil) }
+        }
+    }
+
+    private func readPlaylist(_ value: Any?) {
+        state.playlist = (value as? [[String: Any]] ?? []).compactMap { entry in
+            guard let id = entry["id"] as? Int64, let path = entry["filename"] as? String else { return nil }
+            return PlaylistEntry(id: id, path: path, playing: entry["playing"] as? Bool ?? false,
+                                 current: entry["current"] as? Bool ?? false)
         }
     }
 
@@ -358,6 +550,8 @@ final class MediaEngine: @unchecked Sendable {
                     handleDrop(MPVNode.value(value))
                 } else if property == .tracks {
                     readTracks(MPVNode.value(value))
+                } else if property == .playlist {
+                    readPlaylist(MPVNode.value(value))
                 } else if value.format == property.observation.1 {
                     withUnsafeMutablePointer(to: &value.u) {
                         read(property, data: UnsafeMutableRawPointer($0))
@@ -374,16 +568,12 @@ final class MediaEngine: @unchecked Sendable {
               let timestamp = drop["time"] as? Int64, timestamp != lastDropTimestamp,
               let files = drop["files"] as? [String] else { return }
         lastDropTimestamp = timestamp
-        for file in files {
-            if file.hasPrefix("/") {
-                post(.droppedFile(URL(fileURLWithPath: file)))
-                return
-            }
-            if let url = URL(string: file), url.isFileURL {
-                post(.droppedFile(url))
-                return
-            }
+        let urls = files.compactMap { file -> URL? in
+            if file.hasPrefix("/") { return URL(fileURLWithPath: file) }
+            if let url = URL(string: file), url.isFileURL { return url }
+            return nil
         }
+        if !urls.isEmpty { post(.droppedFiles(urls)) }
     }
 
     private func publishChanges() {
@@ -403,8 +593,15 @@ final class MediaEngine: @unchecked Sendable {
     }
 
     private func publishState() {
+        let libraryChanged = state.playlist != published.playlist || state.history != published.history
         published = state
         post(.state(state))
+        if libraryChanged, benchmarkSocket != nil, let handle {
+            setBenchmarkValue([
+                "playlist": state.playlist.map { ["id": $0.id, "path": $0.path, "playing": $0.playing] as [String: Any] },
+                "history": state.history.map { ["path": $0.path, "position": $0.position, "completed": $0.completed] as [String: Any] }
+            ], property: "user-data/aniscr/library", on: handle)
+        }
     }
 
     private func handleClientMessage(_ event: mpv_event, on handle: OpaquePointer) {

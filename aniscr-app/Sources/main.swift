@@ -3,7 +3,7 @@ import AppKit
 @MainActor
 final class AniscrApplication: NSObject, NSApplicationDelegate {
     private let player = PlayerController()
-    private var pendingOpen: URL?
+    private var pendingOpen: [URL] = []
     private var started = false
     private var quitting = false
     private var finishedShutdown = false
@@ -23,8 +23,10 @@ final class AniscrApplication: NSObject, NSApplicationDelegate {
                 throw LaunchError("Could not configure GPU runtime mode.")
             }
             #endif
-            player.start(socket: options.socket, file: pendingOpen ?? options.file)
-            pendingOpen = nil
+            let files = pendingOpen.isEmpty ? options.file.map { [$0] } ?? [] : pendingOpen
+            player.start(socket: options.socket, file: files.count == 1 ? files.first : nil)
+            if files.count > 1 { player.openFiles(files) }
+            pendingOpen = []
             started = true
         } catch {
             let alert = NSAlert()
@@ -37,11 +39,12 @@ final class AniscrApplication: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let url = urls.first(where: \.isFileURL) else { return }
+        let files = urls.filter(\.isFileURL)
+        guard !files.isEmpty else { return }
         if started {
-            player.open(url)
+            player.openFiles(files)
         } else {
-            pendingOpen = url
+            pendingOpen.append(contentsOf: files)
         }
     }
 
