@@ -1,0 +1,10 @@
+{
+  "original_validated_source_commit": "e0809f1a88317e9295e71d4aa35ef6e1edceb562",
+  "english_normalized_source_commit": "3f0bac777c75ae0b53f157bb5a0b4b28b7c9d378",
+  "original_archive_commit": "dc71383e9e197f27eb98a3b867531a2b8fe2a664",
+  "english_normalized_archive_commit_before_provenance": "dd963cd6bab13048dafabd8f098d91a5f121feac",
+  "original_manifest_retained": true,
+  "player_rebuilt": false,
+  "performance_retested": false,
+  "scope": "Documentation translation, test messages, equivalent UTF-8 fixture escapes, and date formatting. The original accepted binary remains archived locally."
+}
