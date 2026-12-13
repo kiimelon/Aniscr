@@ -296,15 +296,25 @@ final class PlayerController: NSObject, NSMenuItemValidation {
     }
 
     func open(_ url: URL) {
-        guard url.isFileURL, !terminating else { return }
+        guard !terminating else { return }
+        guard isReadableMedia(url) else { overlay.showError("The selected file is unavailable or unreadable."); return }
         overlay.showError(nil)
         engine.open(url)
     }
 
     func openFiles(_ urls: [URL], append: Bool = false) {
-        guard !terminating, !urls.isEmpty, urls.allSatisfy({ $0.isFileURL }) else { return }
+        guard !terminating, !urls.isEmpty else { return }
+        guard urls.allSatisfy({ isReadableMedia($0) }) else {
+            overlay.showError("One or more selected files are unavailable or unreadable."); return
+        }
         overlay.showError(nil)
         engine.openFiles(urls, append: append)
+    }
+
+    private func isReadableMedia(_ url: URL) -> Bool {
+        guard url.isFileURL, FileManager.default.isReadableFile(atPath: url.path) else { return false }
+        // Follow mounted local volumes and symlinks, but do not hand directories to the demuxer.
+        return (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
     }
 
     func reopen() {
@@ -355,6 +365,8 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         case .functionalAction(let requestID, let action, let value):
             let accepted = performFunctionalAction(action, value)
             engine.acknowledgeFunctionalAction(requestID, accepted: accepted)
+        case .mediaInfo(let text):
+            showMediaInformation(text)
         case .error(let message):
             overlay.showError(message)
         case .fatal(let message):
@@ -443,6 +455,22 @@ final class PlayerController: NSObject, NSMenuItemValidation {
     @discardableResult
     private func performFunctionalAction(_ action: String, _ value: String) -> Bool {
         guard !terminating else { return false }
+        if action == "settings-apply" {
+            guard state.preferencesReady, let data = value.data(using: .utf8),
+                  let preferences = try? JSONDecoder().decode(PlayerPreferences.self, from: data), preferences.isValid else { return false }
+            engine.applyPreferences(preferences)
+            return true
+        }
+        if action == "settings-reset" {
+            guard state.preferencesReady else { return false }
+            engine.applyPreferences(PlayerPreferences())
+            return true
+        }
+        if action == "media-info" {
+            guard !state.idle else { return false }
+            engine.requestMediaInfo(showWindow: false)
+            return true
+        }
         if action.hasPrefix("playlist-") || action.hasPrefix("history-") || action == "open-files" {
             return performLibraryAction(action, value)
         }
@@ -468,7 +496,7 @@ final class PlayerController: NSObject, NSMenuItemValidation {
             engine.command(["sub-add", value, "select"])
         case "screenshot":
             guard value.hasPrefix("/"),
-                  URL(fileURLWithPath: value).pathExtension.lowercased() == "png" else { return false }
+                  ["png", "jpg", "jpeg"].contains(URL(fileURLWithPath: value).pathExtension.lowercased()) else { return false }
             engine.command(["screenshot-to-file", value, "subtitles"])
         default: return false
         }
@@ -481,7 +509,7 @@ final class PlayerController: NSObject, NSMenuItemValidation {
             guard let data = value.data(using: .utf8),
                   let paths = try? JSONDecoder().decode([String].self, from: data),
                   !paths.isEmpty, paths.count <= 500,
-                  paths.allSatisfy({ $0.hasPrefix("/") && FileManager.default.isReadableFile(atPath: $0) }) else { return false }
+                  paths.allSatisfy({ $0.hasPrefix("/") && isReadableMedia(URL(fileURLWithPath: $0)) }) else { return false }
             openFiles(paths.map { URL(fileURLWithPath: $0) }, append: action == "playlist-append")
         case "playlist-play", "playlist-remove", "playlist-up", "playlist-down":
             guard let id = Int64(value), let i = state.playlist.firstIndex(where: { $0.id == id }) else { return false }
@@ -497,7 +525,7 @@ final class PlayerController: NSObject, NSMenuItemValidation {
             engine.command(["set", "loop-file", value == "file" ? "inf" : "no"])
             engine.command(["set", "loop-playlist", value == "list" ? "inf" : "no"])
         case "history-open":
-            guard state.history.contains(where: { $0.path == value }), FileManager.default.isReadableFile(atPath: value) else { return false }
+            guard state.history.contains(where: { $0.path == value }), isReadableMedia(URL(fileURLWithPath: value)) else { return false }
             open(URL(fileURLWithPath: value))
         case "history-clear": engine.clearHistory()
         default: return false
@@ -576,13 +604,117 @@ final class PlayerController: NSObject, NSMenuItemValidation {
     @objc private func saveScreenshot() {
         guard !state.idle, let window = presentation.activeWindow, window.attachedSheet == nil else { return }
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [.png]
-        panel.nameFieldStringValue = "Aniscr Screenshot.png"
+        let settings = state.preferences
+        panel.allowedContentTypes = settings.screenshotFormat == "jpg" ? [.jpeg] : [.png]
+        panel.nameFieldStringValue = "Aniscr Screenshot." + settings.screenshotFormat
+        if !settings.screenshotDirectory.isEmpty {
+            var directory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: settings.screenshotDirectory, isDirectory: &directory), directory.boolValue {
+                panel.directoryURL = URL(fileURLWithPath: settings.screenshotDirectory, isDirectory: true)
+            }
+        }
         activeDialog = panel
         panel.beginSheetModal(for: window) { [weak self] response in
             self?.activeDialog = nil
             if response == .OK, let url = panel.url { _ = self?.performFunctionalAction("screenshot", url.path) }
         }
+    }
+
+    @objc private func showPreferences() {
+        guard state.preferencesReady, !terminating else { return }
+        let settings = state.preferences
+        let alert = NSAlert()
+        alert.messageText = "Aniscr Settings"
+        alert.informativeText = "Language preferences apply to new files. Subtitle styling applies to unstyled text."
+        alert.addButton(withTitle: "Apply")
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Restore Defaults")
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 300))
+        func addRow(_ title: String, _ control: NSView, _ row: Int) {
+            let y = 268 - CGFloat(row) * 33
+            let label = NSTextField(labelWithString: title)
+            label.frame = NSRect(x: 0, y: y, width: 155, height: 23)
+            control.frame = NSRect(x: 160, y: y, width: 335, height: 25)
+            accessory.addSubview(label)
+            accessory.addSubview(control)
+        }
+        let hardware = NSPopUpButton(frame: .zero, pullsDown: false)
+        let modes = ["auto", "videotoolbox", "no"]
+        hardware.addItems(withTitles: ["Automatic", "VideoToolbox", "Software Only"])
+        hardware.selectItem(at: modes.firstIndex(of: settings.hardwareDecode) ?? 0)
+        let audio = NSTextField(string: settings.audioLanguage)
+        let subtitles = NSTextField(string: settings.subtitleLanguage)
+        let font = NSTextField(string: settings.subtitleFont)
+        let size = NSTextField(string: String(settings.subtitleSize))
+        let bold = NSButton(checkboxWithTitle: "Bold text", target: nil, action: nil)
+        bold.state = settings.subtitleBold ? .on : .off
+        let format = NSPopUpButton(frame: .zero, pullsDown: false)
+        format.addItems(withTitles: ["PNG", "JPEG"])
+        format.selectItem(at: settings.screenshotFormat == "jpg" ? 1 : 0)
+        let folder = NSTextField(string: settings.screenshotDirectory)
+        folder.placeholderString = "Absolute folder path (optional)"
+        addRow("Hardware decoding", hardware, 0)
+        addRow("Audio languages", audio, 1)
+        addRow("Subtitle languages", subtitles, 2)
+        addRow("Subtitle font", font, 3)
+        addRow("Subtitle size (12-100)", size, 4)
+        addRow("Subtitle style", bold, 5)
+        addRow("Screenshot format", format, 6)
+        addRow("Screenshot folder", folder, 7)
+        let help = NSTextField(labelWithString: "Language codes: auto or a priority list, e.g. eng,jpn.")
+        help.frame = NSRect(x: 0, y: 0, width: 500, height: 20)
+        accessory.addSubview(help)
+        alert.accessoryView = accessory
+        let response = alert.runModal()
+        if response == .alertThirdButtonReturn {
+            engine.applyPreferences(PlayerPreferences())
+            return
+        }
+        guard response == .alertFirstButtonReturn else { return }
+        var next = settings
+        next.hardwareDecode = modes[max(0, hardware.indexOfSelectedItem)]
+        next.audioLanguage = audio.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        next.subtitleLanguage = subtitles.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if next.audioLanguage.isEmpty { next.audioLanguage = "auto" }
+        if next.subtitleLanguage.isEmpty { next.subtitleLanguage = "auto" }
+        next.subtitleFont = font.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        next.subtitleSize = Int(size.stringValue) ?? 0
+        next.subtitleBold = bold.state == .on
+        next.screenshotFormat = format.indexOfSelectedItem == 1 ? "jpg" : "png"
+        next.screenshotDirectory = NSString(string: folder.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)).expandingTildeInPath
+        guard next.isValid else {
+            let error = NSAlert()
+            error.messageText = "Invalid Settings"
+            error.informativeText = "Check the language codes, font, size and absolute screenshot folder path. No changes were saved."
+            error.runModal()
+            return
+        }
+        engine.applyPreferences(next)
+    }
+
+    @objc private func openMediaInformation() {
+        guard !state.idle else { return }
+        engine.requestMediaInfo(showWindow: true)
+    }
+
+    private func showMediaInformation(_ text: String) {
+        let alert = NSAlert()
+        alert.messageText = "Media Information"
+        alert.informativeText = "Technical details from the active media engine."
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 560, height: 360))
+        scroll.hasVerticalScroller = true
+        let view = NSTextView(frame: scroll.bounds)
+        view.isEditable = false
+        view.isSelectable = true
+        view.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+        view.string = text
+        view.isVerticallyResizable = true
+        view.autoresizingMask = [.width]
+        view.textContainer?.widthTracksTextView = true
+        scroll.documentView = view
+        alert.accessoryView = scroll
+        alert.addButton(withTitle: "Close")
+        alert.runModal()
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
@@ -598,7 +730,9 @@ final class PlayerController: NSObject, NSMenuItemValidation {
                 if action.hasPrefix("playlist-") { return !state.playlist.isEmpty }
             }
             return !state.idle
-        case #selector(stop), #selector(openSubtitle), #selector(saveScreenshot):
+        case #selector(showPreferences):
+            return state.preferencesReady
+        case #selector(stop), #selector(openSubtitle), #selector(saveScreenshot), #selector(openMediaInformation):
             return !state.idle
         case #selector(toggleMute):
             item.title = state.muted ? "Unmute" : "Mute"
@@ -633,12 +767,15 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         let app = section("Aniscr")
         add(app, "About Aniscr", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), target: NSApp)
         app.addItem(.separator())
+        add(app, "Settings…", #selector(showPreferences), ",")
+        app.addItem(.separator())
         add(app, "Hide Aniscr", #selector(NSApplication.hide(_:)), "h", target: NSApp)
         app.addItem(.separator())
         add(app, "Quit Aniscr", #selector(NSApplication.terminate(_:)), "q", target: NSApp)
 
         let file = section("File")
         add(file, "Open File…", #selector(openFile), "o")
+        add(file, "Media Information…", #selector(openMediaInformation), "i")
         add(file, "Export Playback Telemetry…", #selector(exportTelemetry))
         add(file, "Save Screenshot…", #selector(saveScreenshot), "s", modifiers: [.command, .shift])
         file.addItem(.separator())

@@ -23,6 +23,36 @@ struct PlaybackHistoryEntry: Codable, Equatable, Sendable {
     var updated: Date
 }
 
+struct PlayerPreferences: Codable, Equatable, Sendable {
+    var hardwareDecode = "auto"
+    var audioLanguage = "auto"
+    var subtitleLanguage = "auto"
+    var subtitleFont = "sans-serif"
+    var subtitleSize = 38
+    var subtitleBold = false
+    var screenshotFormat = "png"
+    var screenshotDirectory = ""
+
+    var isValid: Bool {
+        func language(_ value: String) -> Bool {
+            value == "auto" || (value.count <= 128 && value.range(of: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*(,[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*)*$", options: .regularExpression) != nil)
+        }
+        return ["auto", "videotoolbox", "no"].contains(hardwareDecode) &&
+            language(audioLanguage) && language(subtitleLanguage) &&
+            !subtitleFont.isEmpty && subtitleFont.count <= 128 &&
+            !subtitleFont.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) &&
+            (12...100).contains(subtitleSize) && ["png", "jpg"].contains(screenshotFormat) &&
+            screenshotDirectory.count <= 4096 && !screenshotDirectory.contains("\0") &&
+            (screenshotDirectory.isEmpty || screenshotDirectory.hasPrefix("/"))
+    }
+
+    var options: [(String, String)] {
+        [("hwdec", hardwareDecode), ("alang", audioLanguage), ("slang", subtitleLanguage),
+         ("sub-font", subtitleFont), ("sub-font-size", String(subtitleSize)),
+         ("sub-bold", subtitleBold ? "yes" : "no"), ("screenshot-format", screenshotFormat)]
+    }
+}
+
 struct PlaybackState: Equatable, Sendable {
     var windowID: Int64?
     var idle = true
@@ -38,6 +68,8 @@ struct PlaybackState: Equatable, Sendable {
     var tracks: [PlaybackTrack] = []
     var playlist: [PlaylistEntry] = []
     var history: [PlaybackHistoryEntry] = []
+    var preferences = PlayerPreferences()
+    var preferencesReady = false
 }
 
 enum EngineEvent: Sendable {
@@ -45,6 +77,7 @@ enum EngineEvent: Sendable {
     case loadStarted
     case droppedFiles([URL])
     case functionalAction(String, String, String)
+    case mediaInfo(String)
     case error(String)
     case fatal(String)
     case shutdown
@@ -92,6 +125,10 @@ final class MediaEngine: @unchecked Sendable {
     private var lastDropTimestamp: Int64?
     private var benchmarkSocket: String?
     private var closing = false
+    private var preferencesURL: URL?
+    private var loadedPreferences = false
+    private var playbackErrorSequence = 0
+    private var mediaInfoSequence = 0
     private var historyURL: URL?
     private var activeHistory: PlaybackHistoryEntry?
     private var resumeTarget: Double?
@@ -128,6 +165,12 @@ final class MediaEngine: @unchecked Sendable {
                 ("border", "no"),
                 ("title", "Aniscr"),
             ]
+            self.configurePreferences()
+            // Preserve the existing engine defaults unless preferences were explicitly saved.
+            if let url = self.preferencesURL, FileManager.default.fileExists(atPath: url.path), self.loadedPreferences {
+                options.removeAll { $0.0 == "hwdec" }
+                options.append(contentsOf: self.state.preferences.options)
+            }
             if let benchmarkSocket {
                 options.append(("input-ipc-server", benchmarkSocket))
             }
@@ -154,11 +197,110 @@ final class MediaEngine: @unchecked Sendable {
             }
 
             self.configureHistory()
+            self.state.preferencesReady = true
+            self.publishPreferences(on: handle, result: "ready")
             self.installWakeup(on: handle)
 
             if let initialFile {
                 self.loadFile(initialFile, on: handle)
             }
+        }
+    }
+
+    private func configurePreferences() {
+        let directory: URL
+        if benchmarkSocket != nil {
+            guard let path = ProcessInfo.processInfo.environment["ANISCR_F3_SETTINGS_DIR"], path.hasPrefix("/") else { return }
+            directory = URL(fileURLWithPath: path, isDirectory: true)
+        } else {
+            guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return }
+            directory = support.appendingPathComponent("studio.remio.aniscr", isDirectory: true)
+        }
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
+                                                    attributes: [.posixPermissions: 0o700])
+            let url = directory.appendingPathComponent("preferences-v1.json")
+            preferencesURL = url
+            if FileManager.default.fileExists(atPath: url.path) {
+                let value = try JSONDecoder().decode(PlayerPreferences.self, from: Data(contentsOf: url))
+                guard value.isValid else { throw CocoaError(.fileReadCorruptFile) }
+                state.preferences = value
+                loadedPreferences = true
+            }
+        } catch {
+            post(.error("Preferences could not be read. Defaults are in use. \(error.localizedDescription)"))
+        }
+    }
+
+    func applyPreferences(_ value: PlayerPreferences) {
+        queue.async {
+            guard let handle = self.handle, !self.closing, value.isValid else { return }
+            guard let url = self.preferencesURL else {
+                self.publishPreferences(on: handle, result: "error")
+                self.post(.error("Preferences storage is unavailable."))
+                return
+            }
+            // Save actual option strings before changes so a failed transaction can be rolled back.
+            var changed: [(String, String)] = []
+            do {
+                for (name, desired) in value.options {
+                    let property = "options/" + name
+                    guard let old = mpv_get_property_string(handle, property) else {
+                        throw NSError(domain: "AniscrPreferences", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not read \(name)."])
+                    }
+                    let previous = String(cString: old)
+                    mpv_free(old)
+                    if previous == desired { continue }
+                    let result = mpv_set_property_string(handle, property, desired)
+                    guard result >= 0 else {
+                        throw NSError(domain: "AniscrPreferences", code: Int(result), userInfo: [NSLocalizedDescriptionKey: "\(name): \(Self.errorText(result))"])
+                    }
+                    changed.append((property, previous))
+                }
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+                try encoder.encode(value).write(to: url, options: .atomic)
+                self.state.preferences = value
+                self.loadedPreferences = true
+                self.publishPreferences(on: handle, result: "applied")
+                self.publishChanges()
+            } catch {
+                var rollbackOK = true
+                for (property, previous) in changed.reversed() {
+                    if mpv_set_property_string(handle, property, previous) < 0 { rollbackOK = false }
+                }
+                self.publishPreferences(on: handle, result: rollbackOK ? "error" : "rollback-error")
+                self.post(.error("Preferences were not saved. \(error.localizedDescription)" + (rollbackOK ? "" : " Restart Aniscr to restore saved settings.")))
+            }
+        }
+    }
+
+    private func publishPreferences(on handle: OpaquePointer, result: String) {
+        guard benchmarkSocket != nil,
+              let data = try? JSONEncoder().encode(state.preferences),
+              let values = try? JSONSerialization.jsonObject(with: data) else { return }
+        setBenchmarkValue(["preferences": values, "result": result, "storage_available": preferencesURL != nil],
+                          property: "user-data/aniscr/preferences", on: handle)
+    }
+
+    func requestMediaInfo(showWindow: Bool) {
+        queue.async {
+            guard let handle = self.handle, !self.closing, !self.state.idle else { return }
+            let names = ["path", "media-title", "file-format", "file-size", "duration", "video-codec",
+                         "video-params", "audio-codec-name", "audio-params", "track-list",
+                         "hwdec-current", "hwdec", "current-vo", "current-ao", "container-fps", "metadata"]
+            var values: [String: Any] = [:]
+            for name in names { values[name] = MPVNode.property(name, on: handle) ?? NSNull() }
+            // Use the same data for the native information window and diagnostic observation.
+            guard JSONSerialization.isValidJSONObject(values),
+                  let data = try? JSONSerialization.data(withJSONObject: values, options: [.prettyPrinted, .sortedKeys]) else {
+                self.post(.error("Media information is unavailable.")); return
+            }
+            self.mediaInfoSequence += 1
+            if self.benchmarkSocket != nil {
+                self.setBenchmarkValue(["sequence": self.mediaInfoSequence, "media": values], property: "user-data/aniscr/media-info", on: handle)
+            }
+            if showWindow { self.post(.mediaInfo(String(decoding: data, as: UTF8.self))) }
         }
     }
 
@@ -449,7 +591,13 @@ final class MediaEngine: @unchecked Sendable {
                 if let end = event.data?.assumingMemoryBound(to: mpv_event_end_file.self).pointee {
                     commitHistory(force: true, completed: end.reason == MPV_END_FILE_REASON_EOF)
                     if end.reason == MPV_END_FILE_REASON_ERROR {
-                        post(.error("Could not play this file. \(Self.errorText(end.error))"))
+                        let message = "Could not play this file. \(Self.errorText(end.error))"
+                        playbackErrorSequence += 1
+                        if benchmarkSocket != nil {
+                            setBenchmarkValue(["sequence": playbackErrorSequence, "message": message, "code": Int(end.error)],
+                                              property: "user-data/aniscr/playback-error", on: handle)
+                        }
+                        post(.error(message))
                     }
                 } else { commitHistory(force: true) }
                 activeHistory = nil
