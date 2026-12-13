@@ -7,6 +7,8 @@ final class PlayerController: NSObject, NSMenuItemValidation {
     private var state = PlaybackState()
     private var keyMonitor: Any?
     private var sliderMouseMonitor: Any?
+    private let audioTracksMenu = NSMenu(title: "Audio Track")
+    private let subtitleTracksMenu = NSMenu(title: "Subtitle Track")
 
     private struct SliderGesture {
         let name: String
@@ -51,10 +53,18 @@ final class PlayerController: NSObject, NSMenuItemValidation {
 
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, !self.state.idle, event.window === self.presentation.activeWindow,
-                  event.window?.attachedSheet == nil, event.keyCode == 49,
+                  event.window?.attachedSheet == nil,
                   event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty else { return event }
             if event.window?.firstResponder is NSControl { return event }
-            if !event.isARepeat { self.togglePause() }
+            switch event.keyCode {
+            case 49:
+                if !event.isARepeat { self.togglePause() }
+            case 123:
+                _ = self.performFunctionalAction("seek-relative", "-5")
+            case 124:
+                _ = self.performFunctionalAction("seek-relative", "5")
+            default: return event
+            }
             return nil
         }
         installSliderMouseMonitor()
@@ -314,7 +324,9 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         guard !terminating else { return }
         switch event {
         case .state(let state):
+            let tracksChanged = self.state.tracks != state.tracks || self.state.idle != state.idle
             self.state = state
+            if tracksChanged { rebuildTrackMenus() }
             presentation.attach(windowID: state.windowID)
             overlay.update(state)
             presentation.updateGeometry(
@@ -329,6 +341,9 @@ final class PlayerController: NSObject, NSMenuItemValidation {
             overlay.showError(nil)
         case .droppedFile(let url):
             open(url)
+        case .functionalAction(let requestID, let action, let value):
+            let accepted = performFunctionalAction(action, value)
+            engine.acknowledgeFunctionalAction(requestID, accepted: accepted)
         case .error(let message):
             overlay.showError(message)
         case .fatal(let message):
@@ -408,12 +423,101 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         }
     }
 
+    // Native menu actions and the private benchmark endpoint share this dispatcher.
+    // A dispatch acknowledgement is not proof that the asynchronous mpv command succeeded.
+    @discardableResult
+    private func performFunctionalAction(_ action: String, _ value: String) -> Bool {
+        guard !state.idle, !terminating else { return false }
+        switch action {
+        case "select-audio", "select-subtitle":
+            let type = action == "select-audio" ? "audio" : "sub"
+            guard value == "no" || state.tracks.contains(where: { $0.type == type && String($0.id) == value }) else { return false }
+            engine.command(["set", type == "audio" ? "aid" : "sid", value])
+        case "speed":
+            guard let speed = Double(value), speed.isFinite, (0.25...4.0).contains(speed) else { return false }
+            engine.command(["set", "speed", value])
+        case "audio-delay", "subtitle-delay":
+            guard let seconds = Double(value), seconds.isFinite, abs(seconds) <= 1 else { return false }
+            engine.command(["add", action == "audio-delay" ? "audio-delay" : "sub-delay", value])
+        case "reset-audio-delay", "reset-subtitle-delay":
+            engine.command(["set", action == "reset-audio-delay" ? "audio-delay" : "sub-delay", "0"])
+        case "seek-relative":
+            guard state.seekable, let seconds = Double(value), seconds.isFinite, abs(seconds) <= 60 else { return false }
+            engine.command(["seek", value, "relative+exact"])
+        case "subtitle-file":
+            guard value.hasPrefix("/"), FileManager.default.isReadableFile(atPath: value) else { return false }
+            engine.command(["sub-add", value, "select"])
+        case "screenshot":
+            guard value.hasPrefix("/"),
+                  URL(fileURLWithPath: value).pathExtension.lowercased() == "png" else { return false }
+            engine.command(["screenshot-to-file", value, "subtitles"])
+        default: return false
+        }
+        return true
+    }
+
+    @objc private func functionalMenuAction(_ sender: NSMenuItem) {
+        guard let payload = sender.representedObject as? [String: String],
+              let action = payload["action"], let value = payload["value"] else { return }
+        _ = performFunctionalAction(action, value)
+    }
+
+    private func addFunctionalItem(_ menu: NSMenu, _ title: String, _ action: String, _ value: String = "") -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: #selector(functionalMenuAction(_:)), keyEquivalent: "")
+        item.target = self
+        item.representedObject = ["action": action, "value": value]
+        menu.addItem(item)
+        return item
+    }
+
+    private func rebuildTrackMenus() {
+        for (type, menu, action) in [("audio", audioTracksMenu, "select-audio"), ("sub", subtitleTracksMenu, "select-subtitle")] {
+            menu.removeAllItems()
+            let tracks = state.idle ? [] : state.tracks.filter { $0.type == type }
+            let off = addFunctionalItem(menu, "Disabled", action, "no")
+            off.state = tracks.contains(where: { $0.selected }) ? .off : .on
+            for track in tracks {
+                let details = [track.title, track.language].filter { !$0.isEmpty }.joined(separator: " / ")
+                let title = details.isEmpty ? "Track \(track.id)" : "Track \(track.id) - \(details)"
+                let item = addFunctionalItem(menu, title, action, String(track.id))
+                item.state = track.selected ? .on : .off
+            }
+        }
+    }
+
+    @objc private func openSubtitle() {
+        guard !state.idle, let window = presentation.activeWindow, window.attachedSheet == nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = ["srt", "ass", "ssa", "vtt", "sup"].compactMap { UTType(filenameExtension: $0) }
+        panel.prompt = "Add Subtitle"
+        openPanel = panel
+        panel.beginSheetModal(for: window) { [weak self] response in
+            self?.openPanel = nil
+            if response == .OK, let url = panel.url { _ = self?.performFunctionalAction("subtitle-file", url.path) }
+        }
+    }
+
+    @objc private func saveScreenshot() {
+        guard !state.idle, let window = presentation.activeWindow, window.attachedSheet == nil else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.png]
+        panel.nameFieldStringValue = "Aniscr Screenshot.png"
+        activeDialog = panel
+        panel.beginSheetModal(for: window) { [weak self] response in
+            self?.activeDialog = nil
+            if response == .OK, let url = panel.url { _ = self?.performFunctionalAction("screenshot", url.path) }
+        }
+    }
+
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
         case #selector(togglePause):
             item.title = state.paused || state.idle ? "Play" : "Pause"
             return !state.idle
-        case #selector(stop):
+        case #selector(stop), #selector(functionalMenuAction(_:)), #selector(openSubtitle), #selector(saveScreenshot):
             return !state.idle
         case #selector(toggleMute):
             item.title = state.muted ? "Unmute" : "Mute"
@@ -455,6 +559,7 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         let file = section("File")
         add(file, "Open File…", #selector(openFile), "o")
         add(file, "Export Playback Telemetry…", #selector(exportTelemetry))
+        add(file, "Save Screenshot…", #selector(saveScreenshot), "s", modifiers: [.command, .shift])
         file.addItem(.separator())
         add(file, "Close Window", #selector(closeWindow), "w")
 
@@ -462,6 +567,34 @@ final class PlayerController: NSObject, NSMenuItemValidation {
         add(playback, "Play", #selector(togglePause), "p")
         add(playback, "Stop", #selector(stop), ".")
         add(playback, "Mute", #selector(toggleMute), "m", modifiers: [.command, .shift])
+
+        let speedItem = NSMenuItem(title: "Playback Speed", action: nil, keyEquivalent: "")
+        let speedMenu = NSMenu(title: "Playback Speed")
+        speedItem.submenu = speedMenu
+        playback.addItem(speedItem)
+        for (title, speed) in [("0.5x", "0.5"), ("0.75x", "0.75"), ("Normal", "1"), ("1.25x", "1.25"), ("1.5x", "1.5"), ("2x", "2")] {
+            _ = addFunctionalItem(speedMenu, title, "speed", speed)
+        }
+        _ = addFunctionalItem(playback, "Seek Back 5 Seconds", "seek-relative", "-5")
+        _ = addFunctionalItem(playback, "Seek Forward 5 Seconds", "seek-relative", "5")
+
+        let audio = section("Audio")
+        let audioItem = NSMenuItem(title: "Audio Track", action: nil, keyEquivalent: "")
+        audioItem.submenu = audioTracksMenu
+        audio.addItem(audioItem)
+        _ = addFunctionalItem(audio, "Audio Delay +100 ms", "audio-delay", "0.1")
+        _ = addFunctionalItem(audio, "Audio Delay -100 ms", "audio-delay", "-0.1")
+        _ = addFunctionalItem(audio, "Reset Audio Delay", "reset-audio-delay")
+
+        let subtitles = section("Subtitles")
+        let subtitleItem = NSMenuItem(title: "Subtitle Track", action: nil, keyEquivalent: "")
+        subtitleItem.submenu = subtitleTracksMenu
+        subtitles.addItem(subtitleItem)
+        add(subtitles, "Add Subtitle File…", #selector(openSubtitle))
+        _ = addFunctionalItem(subtitles, "Subtitle Delay +100 ms", "subtitle-delay", "0.1")
+        _ = addFunctionalItem(subtitles, "Subtitle Delay -100 ms", "subtitle-delay", "-0.1")
+        _ = addFunctionalItem(subtitles, "Reset Subtitle Delay", "reset-subtitle-delay")
+        rebuildTrackMenus()
 
         let view = section("View")
         add(view, "Enter Full Screen", #selector(toggleFullscreen), "f", modifiers: [.command, .control])

@@ -1,5 +1,13 @@
 import Foundation
 
+struct PlaybackTrack: Equatable, Sendable {
+    let id: Int64
+    let type: String
+    let title: String
+    let language: String
+    let selected: Bool
+}
+
 struct PlaybackState: Equatable, Sendable {
     var windowID: Int64?
     var idle = true
@@ -12,12 +20,14 @@ struct PlaybackState: Equatable, Sendable {
     var forceWindow = true
     var displayWidth: Int64?
     var displayHeight: Int64?
+    var tracks: [PlaybackTrack] = []
 }
 
 enum EngineEvent: Sendable {
     case state(PlaybackState)
     case loadStarted
     case droppedFile(URL)
+    case functionalAction(String, String, String)
     case error(String)
     case fatal(String)
     case shutdown
@@ -26,7 +36,7 @@ enum EngineEvent: Sendable {
 /// The serial queue owns the libmpv handle and all borrowed event data.
 final class MediaEngine: @unchecked Sendable {
     private enum Property: UInt64, CaseIterable {
-        case windowID = 1, idle, paused, position, duration, seekable, volume, muted, forceWindow, droppedFiles
+        case windowID = 1, idle, paused, position, duration, seekable, volume, muted, forceWindow, droppedFiles, tracks
 
         var observation: (String, mpv_format) {
             switch self {
@@ -40,6 +50,7 @@ final class MediaEngine: @unchecked Sendable {
             case .muted: ("mute", MPV_FORMAT_FLAG)
             case .forceWindow: ("force-window", MPV_FORMAT_STRING)
             case .droppedFiles: ("dropped-files", MPV_FORMAT_NODE)
+            case .tracks: ("track-list", MPV_FORMAT_NODE)
             }
         }
     }
@@ -315,6 +326,25 @@ final class MediaEngine: @unchecked Sendable {
             if let data {
                 handleDrop(MPVNode.value(data.load(as: mpv_node.self)))
             }
+        case .tracks:
+            if let data {
+                readTracks(MPVNode.value(data.load(as: mpv_node.self)))
+            } else {
+                readTracks(nil)
+            }
+        }
+    }
+
+    private func readTracks(_ value: Any?) {
+        let entries = value as? [[String: Any]] ?? []
+        state.tracks = entries.compactMap { entry in
+            guard let id = entry["id"] as? Int64,
+                  let type = entry["type"] as? String,
+                  type == "audio" || type == "sub" else { return nil }
+            return PlaybackTrack(id: id, type: type,
+                                 title: entry["title"] as? String ?? "",
+                                 language: entry["lang"] as? String ?? "",
+                                 selected: entry["selected"] as? Bool ?? false)
         }
     }
 
@@ -326,6 +356,8 @@ final class MediaEngine: @unchecked Sendable {
                 defer { mpv_free_node_contents(&value) }
                 if property == .droppedFiles {
                     handleDrop(MPVNode.value(value))
+                } else if property == .tracks {
+                    readTracks(MPVNode.value(value))
                 } else if value.format == property.observation.1 {
                     withUnsafeMutablePointer(to: &value.u) {
                         read(property, data: UnsafeMutableRawPointer($0))
@@ -378,12 +410,26 @@ final class MediaEngine: @unchecked Sendable {
     private func handleClientMessage(_ event: mpv_event, on handle: OpaquePointer) {
         guard benchmarkSocket != nil,
               let message = event.data?.assumingMemoryBound(to: mpv_event_client_message.self).pointee,
-              message.num_args == 2, let args = message.args, let name = args[0],
-              String(cString: name) == "aniscr-snapshot", let requestID = args[1] else { return }
+              message.num_args >= 2, let args = message.args, let name = args[0],
+              let requestID = args[1] else { return }
+        if String(cString: name) == "aniscr-functional", message.num_args == 4,
+           let action = args[2], let value = args[3] {
+            post(.functionalAction(String(cString: requestID), String(cString: action), String(cString: value)))
+            return
+        }
+        guard String(cString: name) == "aniscr-snapshot", message.num_args == 2 else { return }
         setBenchmarkValue(
             ["request_id": String(cString: requestID), "snapshot": telemetry.snapshot(handle: handle)],
             property: "user-data/aniscr/telemetry", on: handle
         )
+    }
+
+    func acknowledgeFunctionalAction(_ requestID: String, accepted: Bool) {
+        queue.async {
+            guard let handle = self.handle, !self.closing, self.benchmarkSocket != nil else { return }
+            self.setBenchmarkValue(["request_id": requestID, "dispatched": accepted],
+                                   property: "user-data/aniscr/functional", on: handle)
+        }
     }
 
     private func setBenchmarkValue(_ value: [String: Any], property: String, on handle: OpaquePointer) {
